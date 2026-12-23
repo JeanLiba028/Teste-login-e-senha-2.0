@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CalendarRange, LogOut, Upload, Menu, X, CalendarDays } from 'lucide-react'
-import { client, local, preview, load, check, message, demoUser } from './backend'
+import { client, local, load, check, message, demoUser } from './backend'
 import { today, dateBR } from './domain'
 import { View, pages } from './views'
 import { Form, Import } from './forms'
@@ -354,7 +354,7 @@ function Workspace({ user }) {
 
           <div className="account">
             <span className={'status ' + (live ? 'live' : '')}>
-              {preview ? 'Demonstração' : local ? 'Modo local' : live ? 'Ao vivo' : 'Reconectando'}
+              {local ? 'Modo local' : live ? 'Ao vivo' : 'Reconectando'}
             </span>
 
             {client && (
@@ -422,7 +422,7 @@ function Workspace({ user }) {
 }
 
 function App() {
-  const [user, setUser] = useState(local || preview ? demoUser : client ? undefined : null)
+  const [user, setUser] = useState(local ? demoUser : client ? undefined : null)
   const [reset, setReset] = useState(recovery)
 
   useEffect(() => {

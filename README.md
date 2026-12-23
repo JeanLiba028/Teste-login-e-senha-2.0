@@ -65,7 +65,7 @@ Entre com o e-mail da conta administradora ou seu usuário cadastrado em minúsc
 
 Para evitar uma segunda publicação automática da raiz, o proprietário pode escolher **GitHub Actions** em **Settings → Pages → Build and deployment → Source**. Enquanto a origem for a branch, o fluxo aguarda a publicação padrão terminar antes de enviar o site compilado. O fluxo em `.github/workflows/pages.yml` testa o projeto, compila com `npm run build:pages` e publica somente `dist/` em [Gestão N2](https://jeanliba028.github.io/Teste-login-e-senha-2.0/). O caminho base é `/Teste-login-e-senha-2.0/`.
 
-Sem variáveis, essa publicação usa exclusivamente `importacao/exemplo.json` em demonstração de leitura. Para habilitar a autenticação real, cadastre `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` em **Settings → Secrets and variables → Actions → Variables**. Inclua `https://jeanliba028.github.io/Teste-login-e-senha-2.0/` nos redirecionamentos do Supabase e use esse endereço como Site URL se for o site principal. Execute **Actions → Publicar Gestão N2 → Run workflow** depois de alterar as variáveis. Cada push na main também inicia a publicação.
+A publicação exige login e usa a URL e a chave pública de `supabase.public.json`. Para substituir a configuração padrão, cadastre `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` em **Settings → Secrets and variables → Actions → Variables**. Inclua `https://jeanliba028.github.io/Teste-login-e-senha-2.0/` nos redirecionamentos do Supabase e use esse endereço como Site URL se for o site principal. Execute **Actions → Publicar Gestão N2 → Run workflow** depois de alterar as variáveis. Cada push na main também inicia a publicação.
 
 ### Outras hospedagens
 
