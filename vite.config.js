@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
     if (role !== 'anon') throw Error('Use somente uma chave pública publishable ou anon.')
   }
   return {
-    base: mode === 'pages' ? '/N2/' : '/',
+    base: mode === 'pages' ? '/Teste-login-e-senha-2.0/' : '/',
     build: {
       rollupOptions: {
         output: {
