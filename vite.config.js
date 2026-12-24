@@ -1,8 +1,64 @@
 import { defineConfig, loadEnv } from 'vite'
-
 import publicConfig from './supabase.public.json'
 
-export default defineConfig(({ mode }) => {
+function isPublicKey(key) {
+  if (/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key)) return true
+  if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(key)) return false
+  try {
+    return (
+      JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role === 'anon'
+    )
+  } catch {
+    return false
+  }
+}
+
+function supabaseEndpoint(value, mode) {
+  let url
+  try {
+    url = new URL(value)
+  } catch {
+    throw Error('Informe uma URL válida para o Supabase.')
+  }
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  const allowed =
+    url.protocol === 'https:' ||
+    (url.protocol === 'http:' && loopback && mode !== 'pages')
+  if (!allowed || url.username || url.password || url.search || url.hash) {
+    throw Error('Use a URL HTTPS do Supabase sem credenciais ou parâmetros.')
+  }
+  return url
+}
+
+function contentSecurityPolicy(endpoint) {
+  const realtimeOrigin = endpoint.origin.replace(/^http/, 'ws')
+  return {
+    name: 'gestao-n2-content-security-policy',
+    apply: 'build',
+    transformIndexHtml() {
+      const content = [
+        "default-src 'none'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "connect-src 'self' " + endpoint.origin + ' ' + realtimeOrigin,
+      ].join('; ')
+      return [
+        {
+          tag: 'meta',
+          attrs: { 'http-equiv': 'Content-Security-Policy', content },
+          injectTo: 'head-prepend',
+        },
+      ]
+    },
+  }
+}
+
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   let url = env.VITE_SUPABASE_URL
   let key = env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -10,27 +66,45 @@ export default defineConfig(({ mode }) => {
     url = publicConfig.url
     key = publicConfig.publishableKey
   }
-  if (mode === 'pages' && (!url || !key)) throw Error('Configure o Supabase para publicar.')
-  if (Boolean(url) !== Boolean(key))
+  if (Boolean(url) !== Boolean(key)) {
     throw Error('Preencha a URL e a chave pública juntas em .env.local.')
-  if (key && !key.startsWith('sb_publishable_')) {
-    let role
-    try {
-      role = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role
-    } catch {}
-    if (role !== 'anon') throw Error('Use somente uma chave pública publishable ou anon.')
   }
+  if (command === 'build' && !url) {
+    throw Error('Configure o Supabase para publicar.')
+  }
+  if (key && !isPublicKey(key)) {
+    throw Error('Use somente uma chave pública publishable ou anon.')
+  }
+  const endpoint = url ? supabaseEndpoint(url, mode) : null
   return {
+    envPrefix: [],
     define: {
-      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(url || ''),
-      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(key || ''),
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(endpoint?.href || ''),
+      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(
+        key || '',
+      ),
+    },
+    plugins: endpoint ? [contentSecurityPolicy(endpoint)] : [],
+    server: {
+      fs: {
+        deny: [
+          '.env',
+          '.env.*',
+          '*.{crt,pem,key,p12,pfx,sql}',
+          '**/.git/**',
+          '**/supabase/**',
+          '**/importacao/!(exemplo.json)',
+          '**/importacao/*/**',
+        ],
+      },
     },
     base: mode === 'pages' ? '/Teste-login-e-senha-2.0/' : '/',
     build: {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (key && id.includes('/node_modules/@supabase/')) return 'supabase'
+            if (key && id.includes('/node_modules/@supabase/'))
+              return 'supabase'
           },
         },
       },

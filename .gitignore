@@ -4,4 +4,13 @@ dist/
 .env.*
 !.env.example
 supabase/.temp/
-/importacao/planilha.json
+
+# Credenciais, exportações locais e caches de ferramentas
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+supabase/.branches/
+/importacao/*
+!/importacao/exemplo.json

@@ -1,0 +1,6 @@
+project_id = "gestao-n2"
+
+[functions.convidar]
+# O login por usuário ocorre antes de existir sessão.
+# A ação de cadastro valida a sessão no Auth e confere o perfil no servidor.
+verify_jwt = false

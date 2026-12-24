@@ -61,11 +61,7 @@ function withIds(seed) {
 
 export async function load(userId) {
   if (import.meta.env.DEV && local) {
-    const files = import.meta.glob('../importacao/*.json')
-    const readSeed =
-      files['../importacao/planilha.json'] ??
-      files['../importacao/exemplo.json']
-    const seed = (await readSeed()).default
+    const { default: seed } = await import('../importacao/exemplo.json')
     const data =
       JSON.parse(localStorage.getItem('n2-preview') || 'null') || withIds(seed)
     return { profile: demoUser, data }
@@ -127,7 +123,7 @@ export async function save(table, row, data, remove, version) {
   }
   if (table === 'perfis' && !id) {
     const { error } = await client.functions.invoke('convidar', {
-      body: fields,
+      body: { ...fields, acao: 'criar' },
     })
     if (error)
       throw Error(

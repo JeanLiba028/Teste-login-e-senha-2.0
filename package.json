@@ -7,7 +7,8 @@
     "build": "vite build",
     "build:pages": "vite build --mode pages",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "check:repo": "node scripts/check-public-files.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.95.0",
