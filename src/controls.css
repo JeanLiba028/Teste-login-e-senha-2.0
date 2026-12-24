@@ -464,3 +464,27 @@ fieldset input {
 .today:focus-within {
   outline: 2px solid var(--accent);
 }
+
+.shift-suggestion {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.shift-suggestion output {
+  padding: 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--accent);
+}
+article p.shift-help {
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.off-manual {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { schedule, scores, events, validate, parseImport } from '../src/domain.js'
+import { schedule, scores, events, validate, parseImport, suggestShift } from '../src/domain.js'
 
 const seed = parseImport(readFileSync(new URL('../importacao/exemplo.json', import.meta.url), 'utf8'))
 test('placar do arquivo, datas sem escala e feriados', () => {
@@ -49,4 +49,71 @@ test('regras de férias', () => {
   assert.throws(() => validate('ferias', { ...row, inicio: '2027-01-08' }, db), /segunda/)
   assert.throws(() => validate('ferias', { ...row, inicio: '2027-01-12' }, db), /vencimento/)
   validate('ferias', { ...row, id: 1 }, db)
+})
+
+test('folga manual substitui o cálculo e aparece no calendário', () => {
+  const db = structuredClone(seed)
+  const row = db.plantoes.find(({ data }) => data === '2026-12-27')
+  assert.equal(
+    schedule(db).find(({ data }) => data === row.data).off,
+    '2026-12-24',
+  )
+  row.folga_manual = '2026-12-28'
+  validate(
+    'plantoes',
+    { ...row, id: 1 },
+    { ...db, plantoes: [{ ...row, id: 1 }] },
+  )
+  assert.equal(
+    schedule(db).find(({ data }) => data === row.data).off,
+    '2026-12-28',
+  )
+  assert.ok(
+    events(db).some(
+      ([date, kind, text]) =>
+        date === '2026-12-28' && kind === 1 && text === 'Folga: Leonardo',
+    ),
+  )
+  delete row.folga_manual
+  assert.equal(
+    schedule(db).find(({ data }) => data === row.data).off,
+    '2026-12-24',
+  )
+})
+
+test('folga manual exige responsável de domingo e data distinta', () => {
+  const db = { plantoes: [] }
+  const row = { data: '2027-01-03', p1: 'Ana', folga_manual: '2026-12-30' }
+  assert.throws(
+    () => validate('plantoes', { ...row, p1: null }, db),
+    /plantonista/,
+  )
+  assert.throws(
+    () => validate('plantoes', { ...row, data: '2027-01-02' }, db),
+    /domingo/,
+  )
+  assert.throws(
+    () => validate('plantoes', { ...row, folga_manual: row.data }, db),
+    /diferente/,
+  )
+  validate('plantoes', row, db)
+})
+
+test('sugestão considera distribuição e evita férias e feriado no dia', () => {
+  const db = structuredClone(seed)
+  const target = { data: '2027-04-04' }
+  const original = db.plantoes.find(({ data }) => data === target.data)
+  original.p1 = 'Felipe'
+  assert.deepEqual(suggestShift(db, target), ['Felipe'])
+  db.ferias.push({ pessoa: 'Felipe', inicio: '2027-03-30', fim: '2027-04-02' })
+  db.feriados.push({ pessoa: 'Leonardo', data: target.data })
+  assert.deepEqual(suggestShift(db, target), ['Ana'])
+  assert.deepEqual(
+    suggestShift(db, { ...target, folga_manual: '2027-04-05' }),
+    ['Felipe'],
+  )
+  assert.deepEqual(suggestShift(seed, { data: '2027-04-10' }), [
+    'Felipe',
+    'Leonardo',
+  ])
 })

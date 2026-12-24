@@ -22,7 +22,7 @@ Copie `.env.example` para `.env.local` para conectar um projeto Supabase. Preenc
 
 Mantenha `.env.local`, chaves privadas e exportações de planilhas fora do Git. O arquivo `supabase.public.json` contém somente dados públicos do projeto usado no GitHub Pages. A chave administrativa pertence ao ambiente da Edge Function.
 
-Em projetos novos, aplique `schema.sql`, `primeiro-acesso.sql`, `avisos.sql` e `seguranca.sql`, nessa ordem. Em projetos que já têm os três primeiros, aplique somente `seguranca.sql`. Os registros novos de auditoria guardam o evento de alteração de foto sem copiar o conteúdo da imagem.
+Em projetos novos, aplique `schema.sql`, `primeiro-acesso.sql`, `avisos.sql`, `seguranca.sql` e `plantao-manual.sql`, nessa ordem. Em uma instalação existente, aplique os scripts pendentes antes de publicar o site. Os registros novos de auditoria guardam o evento de alteração de foto sem copiar o conteúdo da imagem.
 
 Publique a função a partir da pasta do projeto:
 
@@ -42,3 +42,9 @@ npm run build:pages
 ```
 
 O GitHub Actions publica `dist/` na [página do Gestão N2](https://jeanliba028.github.io/Teste-login-e-senha-2.0/). Em janela anônima, confira se o site exige login. Entre com uma conta administradora para conferir o cadastro. Entre com uma conta de colaborador e verifique o acesso de consulta. No primeiro acesso de uma conta recém-criada, confirme a troca de senha temporária.
+
+## Definir um plantão
+
+Como administrador, clique em **Definir** numa vaga, abra um plantão existente ou use **Novo Plantão**. Em **Manual**, escolha o plantonista. Em **Sugestão automática**, confira os nomes propostos pelo placar antes de salvar. Se preferir outro nome, selecione **Manual**. Aos sábados, você pode atribuir duas pessoas.
+
+Aos domingos, depois de escolher um plantonista, deixe o sistema calcular a folga ou escolha **Definir manualmente** e informe outra data. A data salva aparece na escala e no calendário. Para retomar o cálculo, selecione **Calcular automaticamente** e salve.

@@ -2,7 +2,8 @@ import { createPortal } from 'react-dom'
 import { thumbnail } from './Person'
 import React, { useState } from 'react'
 import { X, Trash2, Upload } from 'lucide-react'
-import { roles, types, periods, validate, parseImport, day } from './domain'
+import { types, periods, validate, parseImport } from './domain'
+import { PlantaoFields } from './PlantaoFields'
 import { check, client, message, save } from './backend'
 
 const person = ['pessoa', 'Colaborador', 'person']
@@ -17,12 +18,7 @@ const schemas = {
     ['fim_semana', 'Sáb. / Dom.'],
     ['regra', 'Preferência de folga', ['sexta', 'terça', 'sem plantão']],
   ],
-  plantoes: [
-    'plantão',
-    date,
-    ['p1', 'Plantonista', 'person', true],
-    ['p2', 'Segundo plantonista', 'person', true],
-  ],
+  plantoes: ['plantão'],
   feriados: [
     'feriado',
     date,
@@ -101,7 +97,6 @@ export function Modal({ title, children, close, busy }) {
 export function Form({ table, row = {}, db, admin, close, done }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [dateValue, setDate] = useState(row.data || '')
   const [title, ...fields] = schemas[table]
   const [photo, setPhoto] = useState(row.foto || null)
   async function changePhoto(event) {
@@ -129,7 +124,6 @@ export function Form({ table, row = {}, db, admin, close, done }) {
   })
   const [showPassword, setShowPassword] = useState(false)
   const visible = fields.filter(([k]) => {
-    if (k === 'p2') return dateValue && day(dateValue) === 6
     if (k === 'ativo') return row.id
     return !(isUser && row.id && ['usuario', 'senha'].includes(k))
   })
@@ -148,7 +142,16 @@ export function Form({ table, row = {}, db, admin, close, done }) {
             throw Error('Preencha ' + label + '.')
           values[k] = kind === 'checkbox' ? data.has(k) : value || null
         }
-        if (table === 'plantoes' && day(values.data) === 0) values.p2 = null
+        if (table === 'plantoes') {
+          values.data = data.get('data')
+          values.p1 = data.get('p1') || null
+          values.p2 = data.get('p2') || null
+          values.folga_manual = data.get('folga_manual') || null
+          if (data.get('modo_plantao') === 'automatico' && !values.p1)
+            throw Error(
+              'Não há sugestão para esta data. Escolha o plantonista manualmente.',
+            )
+        }
         if (table === 'colaboradores') values.foto = photo
         validate(table, values, db)
       }
@@ -231,9 +234,6 @@ export function Form({ table, row = {}, db, admin, close, done }) {
                   type={key === 'senha' && showPassword ? 'text' : kind}
                   autoComplete={key === 'senha' ? 'new-password' : undefined}
                   minLength={key === 'senha' ? 8 : undefined}
-                  onChange={
-                    key === 'data' ? (e) => setDate(e.target.value) : undefined
-                  }
                 />
               )}
             </label>
@@ -253,12 +253,7 @@ export function Form({ table, row = {}, db, admin, close, done }) {
             </p>
           </>
         )}
-        {table === 'plantoes' && (
-          <p>
-            Selecione um domingo ou sábado. A folga de domingo é calculada
-            automaticamente.
-          </p>
-        )}
+        {table === 'plantoes' && <PlantaoFields db={db} row={row} />}
         {error && <p role="alert">{error}</p>}
         <footer>
           {admin && row.id && !isUser && (

@@ -25,6 +25,15 @@ export function add(date, days) {
   value.setUTCDate(value.getUTCDate() + days)
   return value.toISOString().slice(0, 10)
 }
+export function automaticDayOff(date, rule, holidays) {
+  if (day(date) !== 0 || rule === 'sem plantão') return null
+  const order = rule === 'terça' ? [5, 3, 2] : [2, 3, 5]
+  return (
+    order
+      .map((offset) => add(date, -offset))
+      .find((option) => !holidays.has(option)) ?? null
+  )
+}
 export function schedule(db) {
   const holidays = new Set(db.feriados.map((x) => x.data))
   return db.plantoes
@@ -34,12 +43,8 @@ export function schedule(db) {
       let off = null,
         note = ''
       if (!saturday && row.p1) {
-        if (rule === 'sem plantão') note = 'Sem plantão'
-        else {
-          const order = rule === 'terça' ? [5, 3, 2] : [2, 3, 5]
-          off = order.map((n) => add(row.data, -n)).find((d) => !holidays.has(d))
-          if (!off) note = 'Revisar'
-        }
+        off = row.folga_manual || automaticDayOff(row.data, rule, holidays)
+        if (!off) note = rule === 'sem plantão' ? 'Sem plantão' : 'Revisar'
       }
       const conflict = db.ferias.some(
         (v) =>
@@ -59,6 +64,49 @@ export function scores(db) {
       const hol = db.feriados.filter((x) => x.pessoa === nome).length
       return { nome, sun, sat, hol, total: sun + sat + hol }
     })
+}
+export function suggestShift(db, { data, id, folga_manual }) {
+  const weekday = day(data)
+  if (weekday !== 0 && weekday !== 6) return []
+  const otherShifts = db.plantoes.filter(
+    (shift) => shift.data !== data && (id == null || shift.id !== id),
+  )
+  const holidays = new Set(db.feriados.map((holiday) => holiday.data))
+  const onHolidayDuty = new Set(
+    db.feriados
+      .filter((holiday) => holiday.data === data)
+      .map((holiday) => holiday.pessoa),
+  )
+  const rules = new Map(
+    db.colaboradores.map(({ nome, regra }) => [nome, regra]),
+  )
+  const sameDay = weekday === 6 ? 'sat' : 'sun'
+
+  return scores({ ...db, plantoes: otherShifts })
+    .filter(({ nome }) => {
+      const off =
+        weekday === 0
+          ? folga_manual || automaticDayOff(data, rules.get(nome), holidays)
+          : null
+      return (
+        !onHolidayDuty.has(nome) &&
+        !db.ferias.some(
+          (vacation) =>
+            vacation.pessoa === nome &&
+            [data, off].some(
+              (date) => date && vacation.inicio <= date && date <= vacation.fim,
+            ),
+        )
+      )
+    })
+    .sort(
+      (a, b) =>
+        a.total - b.total ||
+        a[sameDay] - b[sameDay] ||
+        a.nome.localeCompare(b.nome, 'pt-BR'),
+    )
+    .slice(0, weekday === 6 ? 2 : 1)
+    .map(({ nome }) => nome)
 }
 export function events(db) {
   const entries = []
@@ -87,6 +135,14 @@ export function validate(table, row, db) {
     if (![0, 6].includes(day(row.data))) throw Error('Selecione um sábado ou domingo.')
     if (row.p1 && row.p1 === row.p2) throw Error('Escolha dois plantonistas diferentes.')
     if (day(row.data) === 0 && row.p2) throw Error('O segundo plantonista é exclusivo de sábado.')
+    if (row.folga_manual) {
+      if (day(row.data) !== 0 || !row.p1)
+        throw Error(
+          'A folga manual exige um plantonista e um plantão de domingo.',
+        )
+      if (row.folga_manual === row.data)
+        throw Error('Escolha uma data de folga diferente da data do plantão.')
+    }
   }
   if (
     ['plantoes', 'csc', 'feriados'].includes(table) &&

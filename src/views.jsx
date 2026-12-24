@@ -107,7 +107,8 @@ function Table({ cols, rows, render, edit, identify = (x) => x.id }) {
               title={edit ? 'Editar registro' : undefined}
               onClick={edit ? () => edit(x) : undefined}
               onKeyDown={(e) => {
-                if (edit && e.key === 'Enter') edit(x)
+                if (edit && e.currentTarget === e.target && e.key === 'Enter')
+                  edit(x)
               }}
             >
               {render(x).map((cell, j) => (
@@ -271,17 +272,43 @@ function Dashboard({ db, edit, now, period, pending }) {
                   : ['Folga', 'Plantonista', 'Domingo']
             }
             render={(x) => {
+              const assignment = (name) =>
+                name || !edit ? (
+                  person(name)
+                ) : (
+                  <button
+                    className="assign"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      edit('plantoes', x)
+                    }}
+                  >
+                    <Plus size={12} />
+                    Definir
+                  </button>
+                )
               const mark = (
                 <>
                   {x.conflict && <AlertTriangle size={14} color="#ff9783" />}
-                  {person(x.p1)}
+                  {assignment(x.p1)}
                 </>
               )
               return tab === 2
                 ? [dateBR(x.data), x.nome]
                 : tab
-                  ? [dateBR(x.data), mark, person(x.p2)]
-                  : [x.note || dateBR(x.off), mark, dateBR(x.data)]
+                  ? [dateBR(x.data), mark, assignment(x.p2)]
+                  : [
+                      x.folga_manual ? (
+                        <>
+                          {dateBR(x.off)}
+                          <small className="off-manual">Manual</small>
+                        </>
+                      ) : (
+                        x.note || dateBR(x.off)
+                      ),
+                      mark,
+                      dateBR(x.data),
+                    ]
             }}
           />
         </Panel>
