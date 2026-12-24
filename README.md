@@ -22,7 +22,7 @@ Copie `.env.example` para `.env.local` para conectar um projeto Supabase. Preenc
 
 Mantenha `.env.local`, chaves privadas e exportações de planilhas fora do Git. O arquivo `supabase.public.json` contém somente dados públicos do projeto usado no GitHub Pages. A chave administrativa pertence ao ambiente da Edge Function.
 
-Em projetos novos, aplique `schema.sql`, `primeiro-acesso.sql`, `avisos.sql`, `seguranca.sql` e `plantao-manual.sql`, nessa ordem. Em uma instalação existente, aplique os scripts pendentes antes de publicar o site. Os registros novos de auditoria guardam o evento de alteração de foto sem copiar o conteúdo da imagem.
+Em projetos novos, aplique `schema.sql`, `primeiro-acesso.sql`, `avisos.sql`, `seguranca.sql`, `plantao-manual.sql` e `sessoes.sql`, nessa ordem. Em uma instalação existente, aplique os scripts pendentes antes de publicar o site. Os registros novos de auditoria guardam o evento de alteração de foto sem copiar o conteúdo da imagem.
 
 Publique a função a partir da pasta do projeto:
 
@@ -40,6 +40,8 @@ npm test
 npm audit
 npm run build:pages
 ```
+
+O painel guarda a sessão apenas na aba atual. Depois de fechar a aba, trocar a senha ou reativar uma conta, entre novamente. A migração `sessoes.sql` restringe o acesso a sessões registradas no Supabase Auth e invalida as sessões anteriores a alterações de senha ou de situação do perfil.
 
 O GitHub Actions publica `dist/` na [página do Gestão N2](https://jeanliba028.github.io/Teste-login-e-senha-2.0/). Em janela anônima, confira se o site exige login. Entre com uma conta administradora para conferir o cadastro. Entre com uma conta de colaborador e verifique o acesso de consulta. No primeiro acesso de uma conta recém-criada, confirme a troca de senha temporária.
 

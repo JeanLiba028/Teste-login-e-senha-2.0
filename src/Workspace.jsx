@@ -18,7 +18,7 @@ import { today } from './domain'
 import { View, pages, SearchContext } from './views'
 import { Form, Import } from './forms'
 
-export function Workspace({ user }) {
+export function Workspace({ user, onPasswordChanged }) {
   const [state, setState] = useState({})
   const [page, setPage] = useState(0)
   const [now, setNow] = useState(today)
@@ -122,7 +122,7 @@ export function Workspace({ user }) {
   const logout = () => client.auth.signOut({ scope: 'local' })
 
   if (profile?.ativo && profile.trocar_senha)
-    return <ChangePassword onDone={refresh} />
+    return <ChangePassword onDone={onPasswordChanged} />
 
   if (!db) {
     return (

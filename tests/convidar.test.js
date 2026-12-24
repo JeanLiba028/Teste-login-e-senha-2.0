@@ -4,7 +4,7 @@ import { createHandler } from '../supabase/functions/convidar/handler.js'
 
 const origin = 'https://painel.example.test'
 
-function setup(profile = {}, active = true) {
+function setup(profile = {}, active = true, visible = true) {
   const created = []
   const loggedIn = []
   const users = []
@@ -15,7 +15,6 @@ function setup(profile = {}, active = true) {
           maybeSingle: async () => ({
             data: { email: 'equipe@example.test', ativo: active },
           }),
-          single: async () => ({ data: profile }),
         }),
       }),
       upsert: async (data) => {
@@ -32,7 +31,16 @@ function setup(profile = {}, active = true) {
       },
     },
   }
-  const createAuth = () => ({
+  const createAuth = (providedToken) => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          single: async () => ({
+            data: providedToken === 'test-session' && visible ? profile : null,
+          }),
+        }),
+      }),
+    }),
     auth: {
       getUser: async (token) => ({
         data: { user: token === 'test-session' ? { id: 'solicitante' } : null },
@@ -128,4 +136,14 @@ test('login por usuário exige perfil ativo e não armazena a resposta em cache'
     access_token: 'fake-access',
     refresh_token: 'fake-refresh',
   })
+})
+
+test('cadastro requer acesso ao perfil pela sessão do solicitante', async () => {
+  const { post, created } = setup(
+    { ativo: true, papel: 'administrador' },
+    true,
+    false,
+  )
+  assert.equal((await post(cadastro, 'test-session')).status, 403)
+  assert.equal(created.length, 0)
 })

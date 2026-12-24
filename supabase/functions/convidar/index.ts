@@ -14,8 +14,13 @@ const server = createClient(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   options,
 )
-const createAuth = () =>
-  createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, options)
+const createAuth = (token?: string) =>
+  createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    ...options,
+    global: token
+      ? { headers: { Authorization: 'Bearer ' + token } }
+      : undefined,
+  })
 const origins = [
   'https://jeanliba028.github.io',
   ...(Deno.env.get('N2_ALLOWED_ORIGINS') ?? '')

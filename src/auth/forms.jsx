@@ -2,10 +2,16 @@ import React, { useState } from 'react'
 import { client, check, message } from '../backend'
 import { Brand } from './Brand'
 
-export function Auth({ reset, onDone }) {
+async function endPasswordChange(onDone) {
+  onDone()
+  const result = await client.auth.signOut({ scope: 'global' })
+  if (result.error) await client.auth.signOut({ scope: 'local' })
+}
+
+export function Auth({ reset, onDone, initialNotice }) {
   const [forgot, setForgot] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(initialNotice || '')
   const [error, setError] = useState('')
 
   async function submit(e) {
@@ -21,7 +27,7 @@ export function Auth({ reset, onDone }) {
     try {
       if (reset) {
         check(await client.auth.updateUser({ password }))
-        onDone()
+        await endPasswordChange(onDone)
       } else if (forgot) {
         if (!email.includes('@')) {
           throw Error(
@@ -174,7 +180,7 @@ export function ChangePassword({ onDone }) {
     try {
       check(await client.auth.updateUser({ password: senha }))
       setNotice('Senha alterada com sucesso.')
-      await onDone()
+      await endPasswordChange(onDone)
     } catch (err) {
       setError(message(err))
     } finally {

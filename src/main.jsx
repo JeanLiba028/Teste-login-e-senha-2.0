@@ -12,12 +12,14 @@ const recovery = authLinkType === 'recovery' || authLinkType === 'invite'
 function App() {
   const [user, setUser] = useState(local ? demoUser : client ? undefined : null)
   const [reset, setReset] = useState(recovery)
+  const [passwordChanged, setPasswordChanged] = useState(false)
 
   useEffect(() => {
     if (!client) return
 
     const { data } = client.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') setReset(true)
+      if (event === 'SIGNED_IN') setPasswordChanged(false)
       if (!session) setReset(false)
       setUser(session?.user || null)
     })
@@ -27,11 +29,34 @@ function App() {
 
   if (user === undefined) return <main className="login">Carregando…</main>
 
+  const passwordSaved = () => setPasswordChanged(true)
+
   if (!user || reset) {
-    return <Auth reset={reset && !!user} onDone={() => setReset(false)} />
+    return (
+      <Auth
+        key={reset ? 'recuperar' : 'login'}
+        reset={reset && !!user}
+        onDone={passwordSaved}
+        initialNotice={
+          !reset && passwordChanged
+            ? 'Senha atualizada. Entre com a nova senha.'
+            : ''
+        }
+      />
+    )
   }
 
-  return <Workspace key={user.id} user={user} />
+  return (
+    <Workspace key={user.id} user={user} onPasswordChanged={passwordSaved} />
+  )
 }
 
-createRoot(document.getElementById('root')).render(<App />)
+createRoot(document.getElementById('root')).render(
+  window.self === window.top ? (
+    <App />
+  ) : (
+    <main className="login">
+      Abra o Gestão N2 em uma aba própria para entrar.
+    </main>
+  ),
+)

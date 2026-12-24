@@ -1,10 +1,10 @@
-import { createClient } from '@supabase/supabase-js'
+import { createBrowserClient } from './auth/client'
 import { tables } from './domain'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const local = import.meta.env.DEV && !url && !key
-export const client = url && key ? createClient(url, key) : null
+export const client = url && key ? createBrowserClient(url, key) : null
 export const demoUser = {
   id: 'demo',
   nome: 'Demonstração',
@@ -26,7 +26,7 @@ export function message(error) {
     '23P01': 'Já há férias no intervalo indicado.',
     42501: 'Você não tem permissão para essa ação.',
     PGRST116:
-      'O registro foi alterado ou você perdeu o acesso. Confira a lista.',
+      'O registro mudou ou a sessão perdeu acesso. Confira a lista ou entre novamente.',
     'Invalid login credentials':
       'Usuário, e-mail ou senha incorretos. Use o e-mail completo para contas criadas pelo painel.',
     'Email not confirmed': 'Confirme o seu e-mail para entrar.',

@@ -122,13 +122,14 @@ export function createHandler({ server, createAuth, origins }) {
       const authorization = request.headers.get('Authorization') || ''
       const token = /^Bearer\s+(\S+)$/i.exec(authorization)?.[1]
       if (!token) return reply(401, 'Entre novamente.')
+      const caller = createAuth(token)
       const {
         data: { user },
         error: userError,
-      } = await createAuth().auth.getUser(token)
+      } = await caller.auth.getUser(token)
       if (userError || !user) return reply(401, 'Sessão expirada.')
 
-      const { data: profile } = await server
+      const { data: profile } = await caller
         .from('perfis')
         .select('ativo,papel,trocar_senha')
         .eq('id', user.id)
