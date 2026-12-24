@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+import { thumbnail } from './Person'
 import React, { useState } from 'react'
 import { X, Trash2, Upload } from 'lucide-react'
 import { roles, types, periods, validate, parseImport, day } from './domain'
@@ -21,7 +23,12 @@ const schemas = {
     ['p1', 'Plantonista', 'person', true],
     ['p2', 'Segundo plantonista', 'person', true],
   ],
-  feriados: ['feriado', date, ['nome', 'Feriado'], ['pessoa', 'Plantonista', 'person', true]],
+  feriados: [
+    'feriado',
+    date,
+    ['nome', 'Feriado'],
+    ['pessoa', 'Plantonista', 'person', true],
+  ],
   csc: ['plantão CSC', date, ['nome', 'Plantonista']],
   rodizios: [
     'rodízio',
@@ -50,32 +57,45 @@ const schemas = {
     ['observacoes', 'Observações', 'area', true],
   ],
   perfis: [
-  'colaborador',
-  name,
-  ['usuario', 'Nome de usuário'],
-  ['senha', 'Senha temporária', 'password'],
-  ['ativo','Conta ativa','checkbox'],
-],
+    'colaborador',
+    name,
+    ['usuario', 'Nome de usuário'],
+    ['senha', 'Senha temporária', 'password'],
+    ['ativo', 'Conta ativa', 'checkbox'],
+  ],
 }
 export function Modal({ title, children, close, busy }) {
-  return (
+  const dialog = React.useRef(null)
+  React.useEffect(() => {
+    const element = dialog.current
+    element.showModal()
+    return () => element.close()
+  }, [])
+  return createPortal(
     <dialog
-      open
-      aria-label={title}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && !busy) close()
+      ref={dialog}
+      onCancel={(e) => {
+        e.preventDefault()
+        if (!busy) close()
       }}
+      aria-label={title}
     >
       <article>
         <header>
           <h2>{title}</h2>
-          <button type="button" disabled={busy} aria-label="Fechar" onClick={close}>
+          <button
+            type="button"
+            disabled={busy}
+            aria-label="Fechar"
+            onClick={close}
+          >
             <X size={20} />
           </button>
         </header>
         {children}
       </article>
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }
 export function Form({ table, row = {}, db, admin, close, done }) {
@@ -83,17 +103,35 @@ export function Form({ table, row = {}, db, admin, close, done }) {
   const [busy, setBusy] = useState(false)
   const [dateValue, setDate] = useState(row.data || '')
   const [title, ...fields] = schemas[table]
+  const [photo, setPhoto] = useState(row.foto || null)
+  async function changePhoto(event) {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (!file) return
+    setBusy(true)
+    setError('')
+    try {
+      setPhoto(await thumbnail(file))
+    } catch (err) {
+      setError(message(err))
+    } finally {
+      setBusy(false)
+    }
+  }
   const isUser = table === 'perfis'
   const [initialPassword] = useState(() => {
     if (!isUser || row.id) return ''
     const random = crypto.getRandomValues(new Uint8Array(16))
-    return 'N2!' + Array.from(random, n => n.toString(16).padStart(2,'0')).join('')
+    return (
+      'N2!' +
+      Array.from(random, (n) => n.toString(16).padStart(2, '0')).join('')
+    )
   })
-  const [showPassword,setShowPassword] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const visible = fields.filter(([k]) => {
     if (k === 'p2') return dateValue && day(dateValue) === 6
     if (k === 'ativo') return row.id
-    return !(isUser && row.id && ['usuario','senha'].includes(k))
+    return !(isUser && row.id && ['usuario', 'senha'].includes(k))
   })
   async function submit(e, remove = false) {
     e.preventDefault()
@@ -106,14 +144,22 @@ export function Form({ table, row = {}, db, admin, close, done }) {
         const data = new FormData(e.currentTarget)
         for (const [k, label, kind, optional] of visible) {
           const value = data.get(k)?.trim()
-          if (!optional && kind !== 'checkbox' && !value) throw Error('Preencha ' + label + '.')
+          if (!optional && kind !== 'checkbox' && !value)
+            throw Error('Preencha ' + label + '.')
           values[k] = kind === 'checkbox' ? data.has(k) : value || null
         }
         if (table === 'plantoes' && day(values.data) === 0) values.p2 = null
+        if (table === 'colaboradores') values.foto = photo
         validate(table, values, db)
       }
       await save(table, values, db, remove, row.versao)
-      done(remove ? 'Registro excluído.' : isUser && !row.id ? 'Colaborador cadastrado.' : 'Alterações salvas.')
+      done(
+        remove
+          ? 'Registro excluído.'
+          : isUser && !row.id
+            ? 'Colaborador cadastrado.'
+            : 'Alterações salvas.',
+      )
     } catch (err) {
       setError(message(err))
       setBusy(false)
@@ -127,14 +173,42 @@ export function Form({ table, row = {}, db, admin, close, done }) {
         ? 'Cadastrar '
         : 'Novo '
   return (
-    <Modal title={(row.id ? 'Editar ' : create) + title} close={close} busy={busy}>
+    <Modal
+      title={(row.id ? 'Editar ' : create) + title}
+      close={close}
+      busy={busy}
+    >
       <form onSubmit={submit}>
+        {table === 'colaboradores' && (
+          <div className="photo">
+            {photo && <img src={photo} alt="Prévia da foto" />}
+            <label>
+              Foto do colaborador
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={busy}
+                onChange={changePhoto}
+              />
+            </label>
+            {photo && (
+              <button
+                type="button"
+                onClick={() => setPhoto(null)}
+                disabled={busy}
+              >
+                Remover foto
+              </button>
+            )}
+          </div>
+        )}
         {visible.map(([key, label, kind = 'text', optional]) => {
-          const options = kind === 'person' ? db.colaboradores.map((x) => x.nome) : kind
+          const options =
+            kind === 'person' ? db.colaboradores.map((x) => x.nome) : kind
           const props = {
             name: key,
             required: !optional && kind !== 'checkbox',
-            defaultValue: key === 'senha' ? initialPassword : row[key] ?? '',
+            defaultValue: key === 'senha' ? initialPassword : (row[key] ?? ''),
           }
           return (
             <label key={key}>
@@ -157,23 +231,43 @@ export function Form({ table, row = {}, db, admin, close, done }) {
                   type={key === 'senha' && showPassword ? 'text' : kind}
                   autoComplete={key === 'senha' ? 'new-password' : undefined}
                   minLength={key === 'senha' ? 8 : undefined}
-                  onChange={key === 'data' ? (e) => setDate(e.target.value) : undefined}
+                  onChange={
+                    key === 'data' ? (e) => setDate(e.target.value) : undefined
+                  }
                 />
               )}
             </label>
           )
         })}
-        {isUser && !row.id && <>
-          <button type="button" onClick={()=>setShowPassword(!showPassword)}>{showPassword?'Ocultar':'Mostrar'} senha temporária</button>
-          <p>Guarde a senha antes de cadastrar e entregue-a em particular. A troca é obrigatória no primeiro acesso.</p>
-        </>}
+        {isUser && !row.id && (
+          <>
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? 'Ocultar' : 'Mostrar'} senha temporária
+            </button>
+            <p>
+              Guarde a senha antes de cadastrar e entregue-a em particular. A
+              troca é obrigatória no primeiro acesso.
+            </p>
+          </>
+        )}
         {table === 'plantoes' && (
-          <p>Selecione um domingo ou sábado. A folga de domingo é calculada automaticamente.</p>
+          <p>
+            Selecione um domingo ou sábado. A folga de domingo é calculada
+            automaticamente.
+          </p>
         )}
         {error && <p role="alert">{error}</p>}
         <footer>
           {admin && row.id && !isUser && (
-            <button type="button" disabled={busy} className="danger" onClick={(e) => submit(e, true)}>
+            <button
+              type="button"
+              disabled={busy}
+              className="danger"
+              onClick={(e) => submit(e, true)}
+            >
               <Trash2 size={16} />
               Excluir
             </button>
@@ -182,7 +276,11 @@ export function Form({ table, row = {}, db, admin, close, done }) {
             Cancelar
           </button>
           <button className="primary" disabled={busy}>
-            {busy ? 'Salvando…' : isUser && !row.id ? 'Cadastrar colaborador' : 'Salvar'}
+            {busy
+              ? 'Salvando…'
+              : isUser && !row.id
+                ? 'Cadastrar colaborador'
+                : 'Salvar'}
           </button>
         </footer>
       </form>
@@ -217,10 +315,15 @@ export function Import({ done, close }) {
   return (
     <Modal title="Importar planilha" close={close} busy={busy}>
       <p>
-        Selecione o arquivo completo <b>importacao/planilha.json</b> ou o CSV da aba Escala 2026. Os
-        registros existentes serão preservados.
+        Selecione o arquivo completo <b>importacao/planilha.json</b> ou o CSV da
+        aba Escala 2026. Os registros existentes serão preservados.
       </p>
-      <input type="file" disabled={busy} accept=".csv,.json" onChange={fileSelected} />
+      <input
+        type="file"
+        disabled={busy}
+        accept=".csv,.json"
+        onChange={fileSelected}
+      />
       {rows && (
         <ul>
           {Object.entries(rows).map(([key, list]) => (

@@ -81,3 +81,12 @@ A publicação exige login e usa a URL e a chave pública de `supabase.public.js
 - O visualizador deve ver os dados sem ações de edição. O editor não deve ter acesso à exclusão, importação, usuários ou auditoria. Desative o editor como administrador e confira o bloqueio na sessão aberta. Reative para repetir.
 - Exclua a folga de teste como administrador. Confira o desaparecimento nas demais sessões e os três eventos em **Auditoria**, com autor e valores. Se o indicador ficar em “Reconectando”, confira a publicação e a conexão WebSocket.
 - Com a carga inicial, confira o placar de Hugo, Leonardo, Ana e Felipe, respectivamente 5, 4, 5 e 3. Confira também os 9 feriados pendentes entre 11 e a folga de Leonardo em 24/12/2026 por causa do Natal.
+
+## Tema escuro, fotos e avisos
+
+Depois de `primeiro-acesso.sql`, execute `supabase/avisos.sql` antes de publicar o painel atualizado. Na primeira execução, confirme que a conta de Jean é a única administradora ativa. O script vincula o envio a esse perfil e registra os avisos e as leituras na auditoria. Rode a migração também nos ambientes de teste.
+
+- **Fotos**. Como Jean, acesse **Horário de Trabalho**, abra o cadastro da pessoa e selecione uma foto JPG, PNG ou WebP. Salve e confira o avatar na escala. Sem foto, o painel mostra iniciais coloridas.
+- **Envio**. Como Jean, abra o sino e escolha **Novo aviso**. Selecione um colaborador, vários ou **Todos**. Envie e confira a lista de destinatários no aviso.
+- **Leitura**. Entre como um dos destinatários em outro navegador ou janela anônima. O sino deve mostrar um aviso a mais. Abra o histórico e confira se o contador permanece igual. Abra o aviso individual e confira a atualização do contador e do recibo na sessão do Jean.
+- **Acesso**. Na sessão do colaborador, confirme que a escala pode ser consultada. Os controles de edição, cadastro e envio ficam disponíveis segundo o perfil. A autorização de escrita e envio é aplicada no Supabase.

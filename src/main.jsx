@@ -1,12 +1,25 @@
+import { Team, Person } from './Person'
+import { Notifications } from './Notifications'
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CalendarRange, LogOut, Upload, Menu, X, CalendarDays } from 'lucide-react'
+import {
+  CalendarRange,
+  LogOut,
+  Upload,
+  Menu,
+  X,
+  CalendarDays,
+  Plus,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { client, local, load, check, message, demoUser } from './backend'
-import { today, dateBR } from './domain'
-import { View, pages } from './views'
+import { today } from './domain'
+import { View, pages, SearchContext } from './views'
 import { Form, Import } from './forms'
 import './styles.css'
+import './controls.css'
 
 function Brand() {
   return (
@@ -41,24 +54,40 @@ function Auth({ reset, onDone }) {
         onDone()
       } else if (forgot) {
         if (!email.includes('@')) {
-          throw Error('Para recuperar pelo login de usuário, solicite uma nova senha ao administrador.')
+          throw Error(
+            'Para recuperar pelo login de usuário, solicite uma nova senha ao administrador.',
+          )
         }
 
-        check(await client.auth.resetPasswordForEmail(email, {
-          redirectTo: location.origin + location.pathname,
-        }))
+        check(
+          await client.auth.resetPasswordForEmail(email, {
+            redirectTo: location.origin + location.pathname,
+          }),
+        )
 
-        setNotice('Se o endereço estiver cadastrado, você receberá um link por e-mail.')
+        setNotice(
+          'Se o endereço estiver cadastrado, você receberá um link por e-mail.',
+        )
       } else {
         if (email.includes('@')) {
           check(await client.auth.signInWithPassword({ email, password }))
         } else {
-          const { data: session, error } = await client.functions.invoke('convidar', {
-            body: { acao: 'entrar', usuario: email.toLowerCase(), senha: password },
-          })
+          const { data: session, error } = await client.functions.invoke(
+            'convidar',
+            {
+              body: {
+                acao: 'entrar',
+                usuario: email.toLowerCase(),
+                senha: password,
+              },
+            },
+          )
           if (error) {
             const details = await error.context?.json?.().catch(() => null)
-            throw Error(details?.message || 'Falha ao acessar o login. Tente o e-mail completo.')
+            throw Error(
+              details?.message ||
+                'Falha ao acessar o login. Tente o e-mail completo.',
+            )
           }
           check(await client.auth.setSession(session))
         }
@@ -74,16 +103,30 @@ function Auth({ reset, onDone }) {
     <main className="login">
       <article>
         <Brand />
-        <h1>{reset ? 'Definir senha' : forgot ? 'Recuperar senha' : 'Entrar na sua conta'}</h1>
+        <h1>
+          {reset
+            ? 'Definir senha'
+            : forgot
+              ? 'Recuperar senha'
+              : 'Entrar na sua conta'}
+        </h1>
 
         {!client ? (
-          <p>Configure a URL e a chave pública do Supabase conforme o README e gere o site novamente.</p>
+          <p>
+            Configure a URL e a chave pública do Supabase conforme o README e
+            gere o site novamente.
+          </p>
         ) : (
           <form onSubmit={submit}>
             {!reset && (
               <label>
                 Usuário ou e-mail
-                <input type="text" name="email" autoComplete="username" required />
+                <input
+                  type="text"
+                  name="email"
+                  autoComplete="username"
+                  required
+                />
               </label>
             )}
 
@@ -104,7 +147,13 @@ function Auth({ reset, onDone }) {
             {notice && <p>{notice}</p>}
 
             <button disabled={busy} className="primary">
-              {busy ? 'Aguarde…' : reset ? 'Salvar senha' : forgot ? 'Enviar link' : 'Entrar'}
+              {busy
+                ? 'Aguarde…'
+                : reset
+                  ? 'Salvar senha'
+                  : forgot
+                    ? 'Enviar link'
+                    : 'Entrar'}
             </button>
 
             {!reset && (
@@ -168,7 +217,10 @@ function ChangePassword({ onDone }) {
       <article>
         <Brand />
         <h1>Crie sua nova senha</h1>
-        <p>Por segurança, você precisa trocar a senha inicial antes de acessar o sistema.</p>
+        <p>
+          Por segurança, você precisa trocar a senha inicial antes de acessar o
+          sistema.
+        </p>
 
         <form onSubmit={submit}>
           <label>
@@ -199,7 +251,13 @@ function ChangePassword({ onDone }) {
           <button className="primary" disabled={busy}>
             {busy ? 'Salvando…' : 'Alterar senha'}
           </button>
-          <button type="button" disabled={busy} onClick={() => client.auth.signOut({scope:"local"})}>Sair</button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => client.auth.signOut({ scope: 'local' })}
+          >
+            Sair
+          </button>
         </form>
       </article>
     </main>
@@ -215,6 +273,11 @@ function Workspace({ user }) {
   const [toast, setToast] = useState('')
   const [error, setError] = useState('')
   const [live, setLive] = useState(false)
+  const [query, setQuery] = useState('')
+  const [reference, setReference] = useState('')
+  const [filters, setFilters] = useState(false)
+  const [period, setPeriod] = useState('')
+  const [pending, setPending] = useState(false)
   const sequence = useRef(0)
 
   const refresh = useCallback(async () => {
@@ -254,11 +317,15 @@ function Workspace({ user }) {
 
     const channel = client
       ?.channel('n2-' + user.id)
-      .on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'sincronizacao',
-      }, changed)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'sincronizacao',
+        },
+        changed,
+      )
       .subscribe((status) => {
         setLive(status === 'SUBSCRIBED')
         if (status === 'SUBSCRIBED') refresh()
@@ -292,7 +359,8 @@ function Workspace({ user }) {
 
   const logout = () => client.auth.signOut({ scope: 'local' })
 
-  if (profile?.ativo && profile.trocar_senha) return <ChangePassword onDone={refresh} />
+  if (profile?.ativo && profile.trocar_senha)
+    return <ChangePassword onDone={refresh} />
 
   if (!db) {
     return (
@@ -312,8 +380,6 @@ function Workspace({ user }) {
     )
   }
 
-
-
   const edit = canWrite ? (table, row) => setModal({ table, row }) : null
   const close = () => setModal(null)
 
@@ -324,15 +390,25 @@ function Workspace({ user }) {
   }
 
   const current = !manage && page >= 6 ? 0 : page
-  const years = [...new Set(db.plantoes.map((x) => x.data.slice(0, 4)))].sort()
+  const years = [
+    ...new Set([...db.plantoes, ...db.feriados].map((x) => x.data.slice(0, 4))),
+  ].sort()
+  if (!years.length) years.push('2026', '2027')
+  const date = reference || now
+  const displayName =
+    profile.nome || profile.usuario || profile.email?.split('@')[0]
 
   return (
-    <>
+    <Team.Provider value={db.colaboradores}>
       <header className="top">
         <div className="wrap">
           <Brand />
 
-          <button className="menu" aria-label="Menu" onClick={() => setMenu(!menu)}>
+          <button
+            className="menu"
+            aria-label="Menu"
+            onClick={() => setMenu(!menu)}
+          >
             {menu ? <X /> : <Menu />}
           </button>
 
@@ -342,6 +418,8 @@ function Workspace({ user }) {
                 aria-current={i === current ? 'page' : undefined}
                 key={name}
                 onClick={() => {
+                  setQuery('')
+                  setFilters(false)
                   setPage(i)
                   setMenu(false)
                 }}
@@ -357,15 +435,34 @@ function Workspace({ user }) {
               {local ? 'Modo local' : live ? 'Ao vivo' : 'Reconectando'}
             </span>
 
+            <label className="search">
+              <Search size={15} />
+              <input
+                aria-label="Buscar nesta tela"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar…"
+              />
+            </label>
             {client && (
-              <button
-                title={profile.email + ' · ' + profile.papel + ' · Sair'}
-                aria-label="Sair"
-                onClick={logout}
-              >
-                {profile.nome || profile.email}
-                <LogOut size={16} />
-              </button>
+              <>
+                <div
+                  className="identity"
+                  title={displayName + ' · ' + profile.papel}
+                >
+                  <Person name={displayName} />
+                </div>
+                <Notifications
+                  db={db}
+                  profile={profile}
+                  refresh={refresh}
+                  notify={setToast}
+                />
+                <button title="Sair" aria-label="Sair" onClick={logout}>
+                  <LogOut size={16} />
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -383,41 +480,131 @@ function Workspace({ user }) {
             )}
           </h1>
 
-          <div className="today">
-            <CalendarDays size={16} />
-            {dateBR(now)}
-          </div>
-
-          {manage && current === 0 && (
-            <button className="primary" onClick={() => setModal({ import: true })}>
-              <Upload size={16} />
-              Importar
-            </button>
+          {current === 0 && (
+            <>
+              <label
+                className="today"
+                title="Data de referência para os próximos eventos"
+              >
+                <CalendarDays size={16} />
+                {new Date(date + 'T12:00:00')
+                  .toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                  })
+                  .replaceAll(' de ', ' ')
+                  .replace('.', '')}
+                <input
+                  type="date"
+                  aria-label="Data de referência"
+                  value={date}
+                  onChange={(e) => setReference(e.target.value)}
+                />
+              </label>
+              <button
+                aria-label="Filtros"
+                title="Filtros"
+                aria-expanded={filters}
+                className={
+                  'outline ' + (period || pending || filters ? 'selected' : '')
+                }
+                onClick={() => setFilters(!filters)}
+              >
+                <SlidersHorizontal size={16} />
+              </button>
+              {manage && (
+                <button
+                  className="primary"
+                  onClick={() => setModal({ import: true })}
+                >
+                  <Upload size={16} />
+                  Importar escala
+                </button>
+              )}
+              {edit && (
+                <button className="outline" onClick={() => edit('plantoes')}>
+                  <Plus size={16} />
+                  Novo Plantão
+                </button>
+              )}
+            </>
           )}
         </div>
-
+        {current === 0 && (filters || period || pending || reference) && (
+          <div className="filters">
+            {filters && (
+              <>
+                <label>
+                  Mês da escala e dos feriados
+                  <input
+                    type="month"
+                    value={period}
+                    onChange={(e) => setPeriod(e.target.value)}
+                  />
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={pending}
+                    onChange={(e) => setPending(e.target.checked)}
+                  />
+                  Só vagas a definir
+                </label>
+              </>
+            )}
+            {!filters && (
+              <span>
+                {[
+                  period.split('-').reverse().join('/'),
+                  pending && 'Só vagas a definir',
+                  reference && 'Data personalizada',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            )}
+            <button
+              onClick={() => {
+                setPeriod('')
+                setPending(false)
+                setReference('')
+                setFilters(false)
+              }}
+            >
+              Limpar e voltar para hoje
+            </button>
+          </div>
+        )}
         {error && (
           <p role="alert">
             {error} <button onClick={refresh}>Tentar novamente</button>
           </p>
         )}
 
-        <View {...{ db, edit, profile, now }} page={current} />
+        <SearchContext.Provider value={query}>
+          <View
+            {...{ db, edit, profile, period, pending }}
+            now={current === 0 ? date : now}
+            page={current}
+          />
+        </SearchContext.Provider>
       </main>
 
       {modal &&
         canWrite &&
         (modal.import
           ? manage && <Import {...{ done, close }} />
-          : (modal.table !== 'perfis' || manage) &&
-            <Form {...{ ...modal, db, admin, done, close }} />)}
+          : (modal.table !== 'perfis' || manage) && (
+              <Form {...{ ...modal, db, admin, done, close }} />
+            ))}
 
       {toast && (
         <div className="toast" role="status">
           {toast}
         </div>
       )}
-    </>
+    </Team.Provider>
   )
 }
 

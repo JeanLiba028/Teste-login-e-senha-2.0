@@ -1,3 +1,4 @@
+import { Person, normalize } from './Person'
 import React, { useState } from 'react'
 import {
   ArrowLeftRight,
@@ -12,7 +13,6 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   UserRound,
   Coffee,
   BookOpen,
@@ -48,12 +48,20 @@ const months = [
   'Novembro',
   'Dezembro',
 ]
-function Badge({ name, edit }) {
+export const SearchContext = React.createContext('')
+function matches(row, query) {
   return (
-    <span className="badge" data-person={name || 'Definir'}>
-      {name || 'Definir'}
-      {edit && <ChevronDown size={13} />}
-    </span>
+    !query ||
+    Object.entries(row).some(([key, value]) => {
+      if (
+        ['id', 'foto', 'versao'].includes(key) ||
+        value == null ||
+        typeof value === 'object'
+      )
+        return false
+      const text = /^\d{4}-\d{2}-\d{2}$/.test(value) ? dateBR(value) : value
+      return normalize(text).includes(query)
+    })
   )
 }
 function Panel({ title, icon: Icon, children, create, tools, styleName = '' }) {
@@ -79,6 +87,8 @@ function Panel({ title, icon: Icon, children, create, tools, styleName = '' }) {
   )
 }
 function Table({ cols, rows, render, edit, identify = (x) => x.id }) {
+  const query = normalize(React.useContext(SearchContext))
+  rows = rows.filter((row) => matches(row, query))
   return (
     <div className="scroll">
       <table>
@@ -146,12 +156,14 @@ function WorkHours({ text }) {
     </React.Fragment>
   ))
 }
-function Dashboard({ db, edit, now }) {
+function Dashboard({ db, edit, now, period, pending }) {
   const [tab, setTab] = useState(0)
   const [filter, setFilter] = useState('')
   const shifts = schedule(db)
   const next = shifts.find((x) => !x.saturday && x.data >= now)
-  const off = shifts.filter((x) => x.off && x.off >= now).sort((a, b) => a.off.localeCompare(b.off))[0]
+  const off = shifts
+    .filter((x) => x.off && x.off >= now)
+    .sort((a, b) => a.off.localeCompare(b.off))[0]
   const holidays = [...db.feriados].sort(byDate)
   const holiday = holidays.find((x) => x.data >= now)
   const board = scores(db)
@@ -163,10 +175,20 @@ function Dashboard({ db, edit, now }) {
       : shifts.filter(
           (x) =>
             x.saturday === !!tab &&
-            (!filter || (filter === '?' ? !x.p1 : [x.p1, x.p2].includes(filter))),
+            (!filter ||
+              (filter === '?' ? !x.p1 : [x.p1, x.p2].includes(filter))),
         )
-  const conflict = rows.some((x) => x.conflict)
-  const person = (name) => <Badge name={name} edit={!!edit} />
+  const visible = rows.filter(
+    (x) =>
+      x.data.startsWith(period) &&
+      (!pending || (tab === 2 ? !x.nome : !x.p1 || (tab === 1 && !x.p2))),
+  )
+  const missing = holidays.filter((x) => !x.pessoa).length
+  const percent = holidays.length
+    ? Math.round((100 * missing) / holidays.length)
+    : 0
+  const conflict = visible.some((x) => x.conflict)
+  const person = (name) => <Person name={name} compact />
   return (
     <>
       <Metrics
@@ -181,19 +203,33 @@ function Dashboard({ db, edit, now }) {
           [
             'Próximo feriado',
             holiday?.nome || 'Sem próximos',
-            holiday ? dateBR(holiday.data) + ' · ' + (holiday.pessoa || 'Definir') : '—',
+            holiday
+              ? dateBR(holiday.data) + ' · ' + (holiday.pessoa || 'Definir')
+              : '—',
             Flag,
           ],
           [
             'Feriados a definir',
-            holidays.filter((x) => !x.pessoa).length,
-            'de ' + holidays.length + ' feriados',
+            missing,
+            <>
+              <span className="ratio">
+                de {holidays.length} feriados <b>{percent}%</b>
+              </span>
+              <span className="progress">
+                <span style={{ width: percent + '%' }} />
+              </span>
+            </>,
             Hourglass,
           ],
         ]}
       />
       <div className="dashboard">
-        <Panel title="Escala" icon={CalendarDays} styleName="scale" create={edit && (() => edit(table))}>
+        <Panel
+          title="Escala"
+          icon={CalendarDays}
+          styleName="scale"
+          create={edit && (() => edit(table))}
+        >
           <div className="tabs">
             {['Domingos', 'Sábados', 'CSC'].map((label, i) => (
               <button
@@ -221,9 +257,11 @@ function Dashboard({ db, edit, now }) {
               </select>
             )}
           </div>
-          {conflict && <p role="alert">⚠ Conflito com férias nas linhas marcadas</p>}
+          {conflict && (
+            <p role="alert">⚠ Conflito com férias nas linhas marcadas</p>
+          )}
           <Table
-            rows={rows}
+            rows={visible}
             edit={edit && ((x) => edit(table, x))}
             cols={
               tab === 2
@@ -235,7 +273,7 @@ function Dashboard({ db, edit, now }) {
             render={(x) => {
               const mark = (
                 <>
-                  {x.conflict && <AlertTriangle size={14} color="#bf371e" />}
+                  {x.conflict && <AlertTriangle size={14} color="#ff9783" />}
                   {person(x.p1)}
                 </>
               )
@@ -248,7 +286,7 @@ function Dashboard({ db, edit, now }) {
           />
         </Panel>
         <Panel
-          title="Horário"
+          title="Horário de Trabalho"
           icon={Clock3}
           styleName="hours"
           create={edit && (() => edit('colaboradores'))}
@@ -258,32 +296,62 @@ function Dashboard({ db, edit, now }) {
             rows={db.colaboradores}
             edit={edit && ((x) => edit('colaboradores', x))}
             render={(x) => [
-              <b>{x.nome}</b>,
+              <Person name={x.nome} />,
               <WorkHours text={x.jornada} />,
               <WorkHours text={x.fim_semana} />,
             ]}
           />
         </Panel>
         <Panel
-          title="Feriados"
+          title="Feriados do Ano"
           icon={Flag}
           styleName="holidays"
           create={edit && (() => edit('feriados'))}
         >
           <Table
             cols={['Data', 'Plantonista', 'Feriado']}
-            rows={holidays}
+            rows={holidays.filter(
+              (x) => x.data.startsWith(period) && (!pending || !x.pessoa),
+            )}
             edit={edit && ((x) => edit('feriados', x))}
-            render={(x) => [dateBR(x.data), person(x.pessoa), x.nome]}
+            render={(x) => [
+              dateBR(x.data),
+              !x.pessoa && edit ? (
+                <button
+                  className="assign"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    edit('feriados', x)
+                  }}
+                >
+                  <Plus size={12} />
+                  Atribuir
+                </button>
+              ) : (
+                person(x.pessoa)
+              ),
+              x.nome,
+            ]}
           />
         </Panel>
-        <Panel title="Placar de justiça" icon={ChartNoAxesColumn} styleName="board">
+        <Panel
+          title="Placar de justiça"
+          icon={ChartNoAxesColumn}
+          styleName="board"
+        >
           <Table
-            cols={['Colaborador', 'Domingos', 'Sábados', 'Feriados', 'Total', 'Distribuição']}
+            cols={[
+              'Colaborador',
+              'Domingos',
+              'Sábados',
+              'Feriados',
+              'Total',
+              'Distribuição',
+            ]}
             rows={board}
             identify={(x) => x.nome}
             render={(x) => [
-              <b>{x.nome}</b>,
+              <Person name={x.nome} />,
               x.sun,
               x.sat,
               x.hol,
@@ -303,30 +371,52 @@ function Calendar({ db, now }) {
   const [year, number] = month.split('-').map(Number)
   const first = month + '-01'
   const start = add(first, -day(first))
-  const entries = events(db)
+  const query = normalize(React.useContext(SearchContext))
+  const entries = events(db).filter((e) => matches(e, query))
   const years = Array.from(
-    new Set([2026, 2027, year, year - 1, year + 1, ...entries.map((e) => Number(e[0].slice(0, 4)))]),
+    new Set([
+      2026,
+      2027,
+      year,
+      year - 1,
+      year + 1,
+      ...entries.map((e) => Number(e[0].slice(0, 4))),
+    ]),
   ).sort()
   const pick = (y, m) => setMonth(y + '-' + String(m).padStart(2, '0'))
   return (
     <Panel title="Calendário visual de plantões" icon={CalendarDays}>
       <div className="controls">
-        <button aria-label="Mês anterior" onClick={() => setMonth(add(first, -1).slice(0, 7))}>
+        <button
+          aria-label="Mês anterior"
+          onClick={() => setMonth(add(first, -1).slice(0, 7))}
+        >
           <ChevronLeft size={18} />
         </button>
-        <select aria-label="Mês" value={number} onChange={(e) => pick(year, e.target.value)}>
+        <select
+          aria-label="Mês"
+          value={number}
+          onChange={(e) => pick(year, e.target.value)}
+        >
           {months.map((m, i) => (
             <option value={i + 1} key={m}>
               {m}
             </option>
           ))}
         </select>
-        <select aria-label="Ano" value={year} onChange={(e) => pick(e.target.value, number)}>
+        <select
+          aria-label="Ano"
+          value={year}
+          onChange={(e) => pick(e.target.value, number)}
+        >
           {years.map((y) => (
             <option key={y}>{y}</option>
           ))}
         </select>
-        <button aria-label="Próximo mês" onClick={() => setMonth(add(first, 32).slice(0, 7))}>
+        <button
+          aria-label="Próximo mês"
+          onClick={() => setMonth(add(first, 32).slice(0, 7))}
+        >
           <ChevronRight size={18} />
         </button>
         <button onClick={() => setMonth(now.slice(0, 7))}>Hoje</button>
@@ -346,7 +436,13 @@ function Calendar({ db, now }) {
           const date = add(start, i)
           return (
             <div
-              className={date === now ? 'current' : date.startsWith(month) ? '' : 'outside'}
+              className={
+                date === now
+                  ? 'current'
+                  : date.startsWith(month)
+                    ? ''
+                    : 'outside'
+              }
               key={date}
             >
               <strong>{Number(date.slice(-2))}</strong>
@@ -364,19 +460,30 @@ function Calendar({ db, now }) {
     </Panel>
   )
 }
-export function View({ page, db, now, edit, profile }) {
+export function View({ page, db, now, edit, profile, period, pending }) {
   function list(table, title, icon, columns, keys, styleName = '') {
     const rows = [...db[table]]
     if (['ferias', 'folgas'].includes(table))
-      rows.sort((a, b) => (a.data || a.inicio).localeCompare(b.data || b.inicio))
+      rows.sort((a, b) =>
+        (a.data || a.inicio).localeCompare(b.data || b.inicio),
+      )
     return (
-      <Panel title={title} icon={icon} styleName={styleName} create={edit && (() => edit(table))}>
+      <Panel
+        title={title}
+        icon={icon}
+        styleName={styleName}
+        create={edit && (() => edit(table))}
+      >
         <Table
           cols={columns}
           rows={rows}
           edit={edit && ((x) => edit(table, x))}
           render={(x) =>
-            keys.map((k) => (['data', 'inicio', 'fim', 'vencimento'].includes(k) ? dateBR(x[k]) : x[k]))
+            keys.map((k) =>
+              ['data', 'inicio', 'fim', 'vencimento'].includes(k)
+                ? dateBR(x[k])
+                : x[k],
+            )
           }
         />
       </Panel>
@@ -384,7 +491,7 @@ export function View({ page, db, now, edit, profile }) {
   }
   switch (page) {
     case 0:
-      return <Dashboard {...{ db, edit, now }} />
+      return <Dashboard {...{ db, edit, now, period, pending }} />
     case 1:
       return <Calendar {...{ db, now }} />
     case 2:
@@ -394,7 +501,13 @@ export function View({ page, db, now, edit, profile }) {
             'rodizios',
             'Rodízio semanal',
             ArrowLeftRight,
-            ['Semana', 'Telegram', 'Cargo / Portabilidade', 'Telegram', 'Cargo / Redmine'],
+            [
+              'Semana',
+              'Telegram',
+              'Cargo / Portabilidade',
+              'Telegram',
+              'Cargo / Redmine',
+            ],
             ['semana', 'telegram1', 'portabilidade', 'telegram2', 'redmine'],
             'rotation',
           )}
@@ -415,7 +528,14 @@ export function View({ page, db, now, edit, profile }) {
             'ferias',
             'Férias da equipe',
             TreePalm,
-            ['Colaborador', 'Período', 'Data de início', 'Data de fim', 'Vencimento', 'Tarefa'],
+            [
+              'Colaborador',
+              'Período',
+              'Data de início',
+              'Data de fim',
+              'Vencimento',
+              'Tarefa',
+            ],
             ['pessoa', 'periodo', 'inicio', 'fim', 'vencimento', 'tarefa'],
             'vacation',
           )}
@@ -424,7 +544,9 @@ export function View({ page, db, now, edit, profile }) {
             <ol>
               <li>Inicie as férias de segunda a quinta-feira.</li>
               <li>O início deve ocorrer até a data de vencimento.</li>
-              <li>Escolha um período sem sobreposição com férias já cadastradas.</li>
+              <li>
+                Escolha um período sem sobreposição com férias já cadastradas.
+              </li>
             </ol>
           </section>
         </>
@@ -433,10 +555,14 @@ export function View({ page, db, now, edit, profile }) {
       return (
         <>
           <Metrics
-            items={['Total de folgas', ...types, 'Dia Inteiro'].map((label, i) => [
-              label,
-              db.folgas.filter((x) => !i || x.tipo === label || x.periodo === label).length,
-            ])}
+            items={['Total de folgas', ...types, 'Dia Inteiro'].map(
+              (label, i) => [
+                label,
+                db.folgas.filter(
+                  (x) => !i || x.tipo === label || x.periodo === label,
+                ).length,
+              ],
+            )}
           />
           {list(
             'folgas',
@@ -488,7 +614,11 @@ export function View({ page, db, now, edit, profile }) {
               x.usuario || x.email,
               x.papel,
               x.ativo ? 'Ativo' : 'Desativado',
-              x.id === profile.id ? 'Você' : <button onClick={() => edit('perfis', x)}>Editar</button>,
+              x.id === profile.id ? (
+                'Você'
+              ) : (
+                <button onClick={() => edit('perfis', x)}>Editar</button>
+              ),
             ]}
           />
         </Panel>
@@ -503,10 +633,18 @@ export function View({ page, db, now, edit, profile }) {
               new Date(x.instante).toLocaleString('pt-BR'),
               x.email,
               x.tabela,
-              { INSERT: 'Inclusão', UPDATE: 'Edição', DELETE: 'Exclusão' }[x.operacao],
+              { INSERT: 'Inclusão', UPDATE: 'Edição', DELETE: 'Exclusão' }[
+                x.operacao
+              ],
               <details>
                 <summary>Ver detalhes</summary>
-                <pre>{JSON.stringify({ antes: x.antes, depois: x.depois }, null, 2)}</pre>
+                <pre>
+                  {JSON.stringify(
+                    { antes: x.antes, depois: x.depois },
+                    (k, v) => (k === 'foto' && v ? 'Foto cadastrada' : v),
+                    2,
+                  )}
+                </pre>
               </details>,
             ]}
           />
