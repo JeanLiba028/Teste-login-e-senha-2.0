@@ -8,6 +8,7 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
+  Download,
 } from 'lucide-react'
 import { client, local, load, message } from './backend'
 import { Team, Person } from './Person'
@@ -17,6 +18,8 @@ import { ChangePassword } from './auth/forms'
 import { today } from './domain'
 import { View, pages, SearchContext } from './views'
 import { Form, Import } from './forms'
+import { LeaveRequests } from './LeaveRequests'
+import { downloadMonthlyReport, nextMonth, monthLabel } from './monthly-report'
 
 export function Workspace({ user, onPasswordChanged }) {
   const [state, setState] = useState({})
@@ -188,6 +191,9 @@ export function Workspace({ user, onPasswordChanged }) {
               >
                 <Icon size={17} />
                 {name}
+                {i === 4 && profile.envia_avisos && (db.solicitacoes_folga || []).some(r => r.status === 'pendente') && (
+                  <span className="leave-count" aria-label="Solicitações pendentes">{db.solicitacoes_folga.filter(r => r.status === 'pendente').length}</span>
+                )}
               </button>
             ))}
           </nav>
@@ -275,6 +281,12 @@ export function Workspace({ user, onPasswordChanged }) {
               >
                 <SlidersHorizontal size={16} />
               </button>
+              <button className="outline" title={'Exportar ' + monthLabel(nextMonth(now))} onClick={() => {
+                try { downloadMonthlyReport(db, now); setToast('Planilha de ' + monthLabel(nextMonth(now)) + ' gerada.') }
+                catch (err) { setError(message(err)) }
+              }}>
+                <Download size={16}/> Plantões do próximo mês
+              </button>
               {manage && (
                 <button
                   className="primary"
@@ -344,6 +356,7 @@ export function Workspace({ user, onPasswordChanged }) {
           </p>
         )}
 
+        {current === 4 && <LeaveRequests {...{ db, profile, refresh }} notify={setToast}/>}
         <SearchContext.Provider value={query}>
           <View
             {...{ db, edit, profile, period, pending }}
