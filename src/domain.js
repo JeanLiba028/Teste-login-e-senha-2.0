@@ -55,6 +55,16 @@ export function schedule(db) {
     })
     .sort((a, b) => a.data.localeCompare(b.data))
 }
+// Shared filters for the scale, CSC and holidays; never change stored assignments.
+export function matchesScaleFilter(row, category, { period = '', assignee = '', shiftStatus = '' } = {}, vacations = []) {
+  const names = category === 'csc' ? [row.nome] : category === 'holiday' ? [row.pessoa] : category === 'saturday' ? [row.p1, row.p2] : [row.p1]
+  const pending = names.some(name => !name)
+  const conflict = Boolean(row.conflict) || vacations.some(v => names.includes(v.pessoa) && v.inicio <= row.data && row.data <= v.fim)
+  return (!period || row.data.startsWith(period)) &&
+    (!assignee || names.includes(assignee)) &&
+    (!shiftStatus || (shiftStatus === 'pending' && pending) ||
+      (shiftStatus === 'assigned' && !pending) || (shiftStatus === 'conflict' && conflict))
+}
 export function scores(db) {
   return db.colaboradores
     .filter((p) => p.regra !== 'sem plantão')

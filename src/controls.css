@@ -503,3 +503,14 @@ article p.shift-help {
 .leave-actions button { padding: 6px 9px; white-space: nowrap; }
 .leave-count { background: #fbbf24; color: #1b2431; padding: 2px 7px; border-radius: 50px; font-size: .72rem; font-weight: bold; }
 .leave-panel details p { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 360px; }
+
+.scale-filters {
+  padding: 12px 14px;
+  border: 1px solid var(--border, #374963);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.scale-filters label { flex: 1 1 175px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+.scale-filters input, .scale-filters select { min-width: 0; width: 100%; }
+.scale-filters button { align-self: flex-end; min-height: 36px; }
+.scale-result { margin: 6px 14px; font-size: 12px; color: var(--muted, #9caec8); }
