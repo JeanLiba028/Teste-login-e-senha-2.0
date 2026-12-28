@@ -64,7 +64,7 @@ export async function load(userId) {
     const { default: seed } = await import('../importacao/exemplo.json')
     const data =
       JSON.parse(localStorage.getItem('n2-preview') || 'null') || withIds(seed)
-    return { profile: demoUser, data }
+    return { profile: { ...demoUser, envia_avisos: true }, data: { ...data, solicitacoes_folga: data.solicitacoes_folga || [] } }
   }
   const profile = check(
     await client.from('perfis').select('*').eq('id', userId).single(),
@@ -74,14 +74,17 @@ export async function load(userId) {
     profile.papel === 'administrador'
       ? [...tables, 'perfis', 'auditoria']
       : tables
-  return {
-    profile,
-    data: Object.fromEntries(
-      await Promise.all(
-        [...names, 'avisos'].map(async (t) => [t, await readTable(t)]),
-      ),
-    ),
+  const data = Object.fromEntries(
+    await Promise.all([...names, 'avisos'].map(async (t) => [t, await readTable(t)])),
+  )
+  try {
+    data.solicitacoes_folga = await readTable('solicitacoes_folga')
+  } catch (error) {
+    // Uma publicação anterior à migração não deve derrubar o painel inteiro.
+    if (!['PGRST205', '42P01'].includes(String(error.code))) throw error
+    data.solicitacoes_folga = null
   }
+  return { profile, data }
 }
 export async function save(table, row, data, remove, version) {
   const { id, ...fields } = row
