@@ -22,7 +22,7 @@ import {
   ClipboardList,
   AlertTriangle,
 } from 'lucide-react'
-import { add, day, schedule, dateBR, scores, events, types } from './domain'
+import { add, day, schedule, dateBR, scores, events, types, matchesScaleFilter } from './domain'
 
 export const pages = [
   ['Escala', CalendarCheck],
@@ -157,9 +157,9 @@ function WorkHours({ text }) {
     </React.Fragment>
   ))
 }
-function Dashboard({ db, edit, now, period, pending }) {
+function Dashboard({ db, edit, now, period, assignee, shiftStatus }) {
   const [tab, setTab] = useState(0)
-  const [filter, setFilter] = useState('')
+  const query = normalize(React.useContext(SearchContext))
   const shifts = schedule(db)
   const next = shifts.find((x) => !x.saturday && x.data >= now)
   const off = shifts
@@ -170,25 +170,16 @@ function Dashboard({ db, edit, now, period, pending }) {
   const board = scores(db)
   const max = Math.max(1, ...board.map((x) => x.total))
   const table = tab === 2 ? 'csc' : 'plantoes'
-  const rows =
-    tab === 2
-      ? [...db.csc].sort(byDate)
-      : shifts.filter(
-          (x) =>
-            x.saturday === !!tab &&
-            (!filter ||
-              (filter === '?' ? !x.p1 : [x.p1, x.p2].includes(filter))),
-        )
-  const visible = rows.filter(
-    (x) =>
-      x.data.startsWith(period) &&
-      (!pending || (tab === 2 ? !x.nome : !x.p1 || (tab === 1 && !x.p2))),
-  )
+  const rows = tab === 2 ? [...db.csc].sort(byDate) : shifts.filter(x => x.saturday === !!tab)
+  const filters = { period, assignee, shiftStatus }
+  const category = tab === 2 ? 'csc' : tab === 1 ? 'saturday' : 'sunday'
+  const visible = rows.filter(x => matchesScaleFilter(x, category, filters, db.ferias) && matches(x, query))
+  const visibleHolidays = holidays.filter(x => matchesScaleFilter(x, 'holiday', filters, db.ferias))
   const missing = holidays.filter((x) => !x.pessoa).length
   const percent = holidays.length
     ? Math.round((100 * missing) / holidays.length)
     : 0
-  const conflict = visible.some((x) => x.conflict)
+  const conflict = visible.some(x => matchesScaleFilter(x, category, {shiftStatus: 'conflict'}, db.ferias))
   const person = (name) => <Person name={name} compact />
   return (
     <>
@@ -238,26 +229,13 @@ function Dashboard({ db, edit, now, period, pending }) {
                 aria-pressed={tab === i}
                 onClick={() => {
                   setTab(i)
-                  setFilter('')
                 }}
               >
                 {label}
               </button>
             ))}
-            {tab !== 2 && (
-              <select
-                aria-label="Filtrar plantonista"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              >
-                <option value="">Todos</option>
-                {db.colaboradores.map((x) => (
-                  <option key={x.id}>{x.nome}</option>
-                ))}
-                <option value="?">A definir</option>
-              </select>
-            )}
           </div>
+          <p className="scale-result" role="status">{visible.length} registro{visible.length !== 1 ? 's' : ''} na escala selecionada</p>
           {conflict && (
             <p role="alert">⚠ Conflito com férias nas linhas marcadas</p>
           )}
@@ -294,7 +272,7 @@ function Dashboard({ db, edit, now, period, pending }) {
                 </>
               )
               return tab === 2
-                ? [dateBR(x.data), x.nome]
+                ? [dateBR(x.data), <>{matchesScaleFilter(x, 'csc', {shiftStatus:'conflict'}, db.ferias) && <AlertTriangle size={14} color="#ff9783"/>}{person(x.nome)}</>]
                 : tab
                   ? [dateBR(x.data), mark, assignment(x.p2)]
                   : [
@@ -337,9 +315,7 @@ function Dashboard({ db, edit, now, period, pending }) {
         >
           <Table
             cols={['Data', 'Plantonista', 'Feriado']}
-            rows={holidays.filter(
-              (x) => x.data.startsWith(period) && (!pending || !x.pessoa),
-            )}
+            rows={visibleHolidays}
             edit={edit && ((x) => edit('feriados', x))}
             render={(x) => [
               dateBR(x.data),
@@ -355,7 +331,7 @@ function Dashboard({ db, edit, now, period, pending }) {
                   Atribuir
                 </button>
               ) : (
-                person(x.pessoa)
+                <>{matchesScaleFilter(x, 'holiday', {shiftStatus:'conflict'}, db.ferias) && <AlertTriangle size={14} color="#ff9783"/>}{person(x.pessoa)}</>
               ),
               x.nome,
             ]}
@@ -487,7 +463,7 @@ function Calendar({ db, now }) {
     </Panel>
   )
 }
-export function View({ page, db, now, edit, profile, period, pending }) {
+export function View({ page, db, now, edit, profile, period, assignee, shiftStatus }) {
   function list(table, title, icon, columns, keys, styleName = '') {
     const rows = [...db[table]]
     if (['ferias', 'folgas'].includes(table))
@@ -518,7 +494,7 @@ export function View({ page, db, now, edit, profile, period, pending }) {
   }
   switch (page) {
     case 0:
-      return <Dashboard {...{ db, edit, now, period, pending }} />
+      return <Dashboard {...{ db, edit, now, period, assignee, shiftStatus }} />
     case 1:
       return <Calendar {...{ db, now }} />
     case 2:

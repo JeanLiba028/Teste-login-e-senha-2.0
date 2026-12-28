@@ -8,7 +8,6 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
-  Download,
 } from 'lucide-react'
 import { client, local, load, message } from './backend'
 import { Team, Person } from './Person'
@@ -19,7 +18,6 @@ import { today } from './domain'
 import { View, pages, SearchContext } from './views'
 import { Form, Import } from './forms'
 import { LeaveRequests } from './LeaveRequests'
-import { downloadMonthlyReport, nextMonth, monthLabel } from './monthly-report'
 
 export function Workspace({ user, onPasswordChanged }) {
   const [state, setState] = useState({})
@@ -32,9 +30,10 @@ export function Workspace({ user, onPasswordChanged }) {
   const [live, setLive] = useState(false)
   const [query, setQuery] = useState('')
   const [reference, setReference] = useState('')
-  const [filters, setFilters] = useState(false)
+  const [filters, setFilters] = useState(true)
   const [period, setPeriod] = useState('')
-  const [pending, setPending] = useState(false)
+  const [assignee, setAssignee] = useState('')
+  const [shiftStatus, setShiftStatus] = useState('')
   const sequence = useRef(0)
 
   const refresh = useCallback(async () => {
@@ -184,7 +183,7 @@ export function Workspace({ user, onPasswordChanged }) {
                 key={name}
                 onClick={() => {
                   setQuery('')
-                  setFilters(false)
+                  setFilters(i === 0)
                   setPage(i)
                   setMenu(false)
                 }}
@@ -275,17 +274,11 @@ export function Workspace({ user, onPasswordChanged }) {
                 title="Filtros"
                 aria-expanded={filters}
                 className={
-                  'outline ' + (period || pending || filters ? 'selected' : '')
+                  'outline ' + (period || assignee || shiftStatus || filters ? 'selected' : '')
                 }
                 onClick={() => setFilters(!filters)}
               >
                 <SlidersHorizontal size={16} />
-              </button>
-              <button className="outline" title={'Exportar ' + monthLabel(nextMonth(now))} onClick={() => {
-                try { downloadMonthlyReport(db, now); setToast('Planilha de ' + monthLabel(nextMonth(now)) + ' gerada.') }
-                catch (err) { setError(message(err)) }
-              }}>
-                <Download size={16}/> Plantões do próximo mês
               </button>
               {manage && (
                 <button
@@ -305,49 +298,42 @@ export function Workspace({ user, onPasswordChanged }) {
             </>
           )}
         </div>
-        {current === 0 && (filters || period || pending || reference) && (
-          <div className="filters">
-            {filters && (
+        {current === 0 && (filters || period || assignee || shiftStatus || reference) && (
+          <div className="filters scale-filters">
+            {filters ? (
               <>
-                <label>
-                  Mês da escala e dos feriados
-                  <input
-                    type="month"
-                    value={period}
-                    onChange={(e) => setPeriod(e.target.value)}
-                  />
+                <label>Mês
+                  <input type="month" aria-label="Mês da escala" value={period}
+                    onChange={(e) => setPeriod(e.target.value)} />
                 </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={pending}
-                    onChange={(e) => setPending(e.target.checked)}
-                  />
-                  Só vagas a definir
+                <label>Plantonista
+                  <select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+                    <option value="">Todos os plantonistas</option>
+                    {db.colaboradores.map(x => <option key={x.id} value={x.nome}>{x.nome}</option>)}
+                  </select>
+                </label>
+                <label>Situação
+                  <select value={shiftStatus} onChange={(e) => setShiftStatus(e.target.value)}>
+                    <option value="">Todas as situações</option>
+                    <option value="pending">Vagas a definir</option>
+                    <option value="assigned">Plantões definidos</option>
+                    <option value="conflict">Conflitos com férias</option>
+                  </select>
                 </label>
               </>
+            ) : (
+              <span>{[period.split('-').reverse().join('/'), assignee,
+                ({pending:'Vagas a definir', assigned:'Plantões definidos', conflict:'Conflitos com férias'})[shiftStatus],
+                reference && 'Data personalizada'].filter(Boolean).join(' · ')}</span>
             )}
-            {!filters && (
-              <span>
-                {[
-                  period.split('-').reverse().join('/'),
-                  pending && 'Só vagas a definir',
-                  reference && 'Data personalizada',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            )}
-            <button
-              onClick={() => {
-                setPeriod('')
-                setPending(false)
-                setReference('')
-                setFilters(false)
-              }}
-            >
-              Limpar e voltar para hoje
-            </button>
+            <button onClick={() => {
+              setPeriod('')
+              setAssignee('')
+              setShiftStatus('')
+              setReference('')
+              setQuery('')
+              setFilters(true)
+            }}>Limpar filtros</button>
           </div>
         )}
         {error && (
@@ -359,7 +345,7 @@ export function Workspace({ user, onPasswordChanged }) {
         {current === 4 && <LeaveRequests {...{ db, profile, refresh }} notify={setToast}/>}
         <SearchContext.Provider value={query}>
           <View
-            {...{ db, edit, profile, period, pending }}
+            {...{ db, edit, profile, period, assignee, shiftStatus }}
             now={current === 0 ? date : now}
             page={current}
           />
