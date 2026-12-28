@@ -63,9 +63,9 @@ Antes de publicar esta atualização, execute `supabase/solicitacoes-folga.sql` 
 
 A seleção do colaborador na aprovação é necessária porque o cadastro de contas não possui vínculo automático com o cadastro da escala. Confira essa associação antes de confirmar. Teste com uma conta de colaborador e a conta autorizada do Jean antes de publicar.
 
-## Relatório mensal de plantões
+## Filtros da escala
 
-No painel inicial, clique em **Plantões do próximo mês**. O arquivo Excel (.xlsx) é montado automaticamente com o mês seguinte à data atual, inclusive na virada do ano. Contém datas, dias da semana, nomes, jornadas de fim de semana cadastradas, folgas compensatórias, feriados, CSC e situação de preenchimento. As vagas ou horários ausentes aparecem como pendências; o relatório não inventa dados nem atribui plantões.
+Na aba **Escala**, filtre os domingos, sábados, CSC e feriados por mês, plantonista e situação (vagas a definir, plantões definidos ou conflitos com férias). Os filtros são combináveis; use **Limpar filtros** para mostrar todos novamente. Os cartões de próximos eventos e o placar permanecem como visão geral. A exportação Excel foi retirada.
 
 ## Telegram (integração futura)
 
