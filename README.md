@@ -22,7 +22,7 @@ Copie `.env.example` para `.env.local` para conectar um projeto Supabase. Preenc
 
 Mantenha `.env.local`, chaves privadas e exportações de planilhas fora do Git. O arquivo `supabase.public.json` contém somente dados públicos do projeto usado no GitHub Pages. A chave administrativa pertence ao ambiente da Edge Function.
 
-Em projetos novos, aplique `schema.sql`, `primeiro-acesso.sql`, `avisos.sql`, `seguranca.sql`, `plantao-manual.sql` e `sessoes.sql`, nessa ordem. Em uma instalação existente, aplique os scripts pendentes antes de publicar o site. Os registros novos de auditoria guardam o evento de alteração de foto sem copiar o conteúdo da imagem.
+Em projetos novos, aplique `schema.sql`, `primeiro-acesso.sql`, `avisos.sql`, `seguranca.sql`, `plantao-manual.sql`, `sessoes.sql` e `solicitacoes-folga.sql`, nessa ordem. Em uma instalação existente, aplique os scripts pendentes antes de publicar o site. Os registros novos de auditoria guardam o evento de alteração de foto sem copiar o conteúdo da imagem.
 
 Publique a função a partir da pasta do projeto:
 
@@ -50,3 +50,31 @@ O GitHub Actions publica `dist/` na [página do Gestão N2](https://jeanliba028.
 Como administrador, clique em **Definir** numa vaga, abra um plantão existente ou use **Novo Plantão**. Em **Manual**, escolha o plantonista. Em **Sugestão automática**, confira os nomes propostos pelo placar antes de salvar. Se preferir outro nome, selecione **Manual**. Aos sábados, você pode atribuir duas pessoas.
 
 Aos domingos, depois de escolher um plantonista, deixe o sistema calcular a folga ou escolha **Definir manualmente** e informe outra data. A data salva aparece na escala e no calendário. Para retomar o cálculo, selecione **Calcular automaticamente** e salve.
+
+
+## Solicitar e aprovar folgas
+
+Antes de publicar esta atualização, execute `supabase/solicitacoes-folga.sql` no SQL Editor do Supabase, depois de `sessoes.sql`. A migração cria a tabela, as funções e as permissões das solicitações, sem substituir a escala existente.
+
+1. O colaborador abre **Registro de folgas → Solicitar folga**, informa data, modalidade, período e, opcionalmente, justificativa.
+2. O administrador autorizado a enviar avisos (Jean) recebe o pedido em **Registro de folgas**, com contador de pendências.
+3. Jean seleciona o colaborador correspondente na escala e aprova, ou recusa com uma resposta. Somente a aprovação inclui a folga na escala. A decisão não altera os plantões existentes.
+4. O solicitante acompanha o estado do pedido e pode cancelar enquanto estiver pendente. Justificativas e respostas ficam restritas ao solicitante e ao administrador destinatário.
+
+A seleção do colaborador na aprovação é necessária porque o cadastro de contas não possui vínculo automático com o cadastro da escala. Confira essa associação antes de confirmar. Teste com uma conta de colaborador e a conta autorizada do Jean antes de publicar.
+
+## Relatório mensal de plantões
+
+No painel inicial, clique em **Plantões do próximo mês**. O arquivo Excel (.xlsx) é montado automaticamente com o mês seguinte à data atual, inclusive na virada do ano. Contém datas, dias da semana, nomes, jornadas de fim de semana cadastradas, folgas compensatórias, feriados, CSC e situação de preenchimento. As vagas ou horários ausentes aparecem como pendências; o relatório não inventa dados nem atribui plantões.
+
+## Telegram (integração futura)
+
+A integração é viável por meio da [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage) e de uma [Edge Function do Supabase](https://supabase.com/docs/guides/functions). Ainda não está configurada nesta atualização.
+
+- Criar o bot pelo BotFather; guardar o token apenas nos segredos do servidor.
+- Cada colaborador inicia o bot com /start e vincula o próprio chat à sua conta do sistema por um código de uso único e temporário.
+- Na confirmação de um aviso do Jean, registrar os envios em uma fila privada no banco, respeitando os destinatários selecionados.
+- Uma Edge Function processa essa fila, usa sendMessage e registra o resultado. O processamento agendado pode ser feito com Supabase Cron. Tratar falhas, limites de envio e possíveis duplicidades em retentativas.
+- Não enviar justificativas privadas nem avisos individuais a um grupo compartilhado.
+
+Definir se o destino será o chat privado de cada colaborador ou um grupo autorizado antes de implementar a integração.
