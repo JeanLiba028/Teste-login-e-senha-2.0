@@ -77,4 +77,4 @@ A integração é viável por meio da [Telegram Bot API](https://core.telegram.o
 - Uma Edge Function processa essa fila, usa sendMessage e registra o resultado. O processamento agendado pode ser feito com Supabase Cron. Tratar falhas, limites de envio e possíveis duplicidades em retentativas.
 - Não enviar justificativas privadas nem avisos individuais a um grupo compartilhado.
 
-Definir se o destino será o chat privado de cada colaborador ou um grupo autorizado antes de implementar a integração.
+Definir o destino será o chat privado de cada colaborador ou um grupo autorizado antes de implementar a integração.
