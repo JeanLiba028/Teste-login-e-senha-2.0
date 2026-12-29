@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { Bell, CheckCheck, ChevronDown, Send } from 'lucide-react'
 import { client, check, message } from './backend'
 import { Modal } from './forms'
@@ -14,6 +14,7 @@ export function Notifications({ db, profile, refresh, notify }) {
   const [opened, setOpened] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const submission = useRef(null)
   const sender = profile.papel === 'administrador' && profile.envia_avisos
   const people = (db.perfis || []).filter(
     (x) => x.ativo && x.papel === 'visualizador',
@@ -30,6 +31,7 @@ export function Notifications({ db, profile, refresh, notify }) {
   function switchMode(value) {
     setOpened(null)
     setError('')
+    submission.current = null
     setMode(value)
   }
   async function open(item) {
@@ -56,20 +58,25 @@ export function Notifications({ db, profile, refresh, notify }) {
       const assunto = data.get('titulo').trim(),
         corpo = data.get('mensagem').trim()
       if (!assunto || !corpo) throw Error('Preencha o título e a mensagem.')
+      const telegram = data.has('notificar_telegram')
+      const pessoas = data.getAll('pessoas')
+      const draft = JSON.stringify([assunto, corpo, telegram, pessoas])
+      if (submission.current?.draft !== draft) {
+        submission.current = { draft, lote: crypto.randomUUID() }
+      }
+      const payload = { lote: submission.current.lote, assunto, corpo }
       const count = check(
-        await client.rpc('enviar_aviso', {
-          lote: crypto.randomUUID(),
-          assunto,
-          corpo,
-          pessoas: data.getAll('pessoas'),
-        }),
+        telegram
+          ? await client.rpc('enviar_aviso_com_telegram', payload)
+          : await client.rpc('enviar_aviso', { ...payload, pessoas }),
       )
       await refresh()
       switchMode('history')
       notify(
         'Aviso enviado para ' +
           count +
-          (count === 1 ? ' pessoa.' : ' pessoas.'),
+          (count === 1 ? ' pessoa.' : ' pessoas.') +
+          (telegram ? ' Notificação do Telegram agendada.' : ''),
       )
     } catch (err) {
       setError(message(err))
@@ -227,6 +234,15 @@ function Compose({ people, busy, cancel, send }) {
         Mensagem
         <textarea name="mensagem" rows={5} maxLength={3000} required />
       </label>
+      {all && (
+        <>
+          <label>
+            <input type="checkbox" name="notificar_telegram" disabled={busy} />
+            Notificar a equipe no Telegram
+          </label>
+          <small>O grupo recebe um lembrete com o link para o painel.</small>
+        </>
+      )}
       <footer>
         <button type="button" disabled={busy} onClick={cancel}>
           Voltar
