@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { client, check, message } from '../backend'
 import { Brand } from './Brand'
+import { loginEmail } from './credentials'
 
 async function endPasswordChange(onDone) {
   onDone()
@@ -16,6 +17,7 @@ export function Auth({ reset, onDone, initialNotice }) {
 
   async function submit(e) {
     e.preventDefault()
+    if (busy) return
     const data = new FormData(e.currentTarget)
     const email = String(data.get('email') || '').trim()
     const password = String(data.get('password') || '')
@@ -45,28 +47,12 @@ export function Auth({ reset, onDone, initialNotice }) {
           'Se o endereço estiver cadastrado, você receberá um link por e-mail.',
         )
       } else {
-        if (email.includes('@')) {
-          check(await client.auth.signInWithPassword({ email, password }))
-        } else {
-          const { data: session, error } = await client.functions.invoke(
-            'convidar',
-            {
-              body: {
-                acao: 'entrar',
-                usuario: email.toLowerCase(),
-                senha: password,
-              },
-            },
-          )
-          if (error) {
-            const details = await error.context?.json?.().catch(() => null)
-            throw Error(
-              details?.message ||
-                'Falha ao acessar o login. Tente o e-mail completo.',
-            )
-          }
-          check(await client.auth.setSession(session))
-        }
+        check(
+          await client.auth.signInWithPassword({
+            email: loginEmail(email),
+            password,
+          }),
+        )
       }
     } catch (err) {
       setError(message(err))
@@ -89,8 +75,8 @@ export function Auth({ reset, onDone, initialNotice }) {
 
         {!client ? (
           <p>
-            Configure a URL e a chave pública do Supabase conforme o README e
-            gere o site novamente.
+            Configure a URL e a chave pública do Supabase em .env.local e gere o
+            site novamente.
           </p>
         ) : (
           <form onSubmit={submit}>
@@ -113,7 +99,7 @@ export function Auth({ reset, onDone, initialNotice }) {
                   name="password"
                   type="password"
                   autoComplete={reset ? 'new-password' : 'current-password'}
-                  minLength={reset ? 8 : undefined}
+                  minLength={reset ? 12 : undefined}
                   required
                 />
               </label>
@@ -158,6 +144,7 @@ export function ChangePassword({ onDone }) {
 
   async function submit(e) {
     e.preventDefault()
+    if (busy) return
     const data = new FormData(e.currentTarget)
     const senha = String(data.get('senha') || '')
     const confirmar = String(data.get('confirmar') || '')
@@ -165,8 +152,8 @@ export function ChangePassword({ onDone }) {
     setError('')
     setNotice('')
 
-    if (senha.length < 8) {
-      setError('A senha deve ter pelo menos 8 caracteres.')
+    if (senha.length < 12) {
+      setError('A senha deve ter pelo menos 12 caracteres.')
       return
     }
 
@@ -205,7 +192,7 @@ export function ChangePassword({ onDone }) {
               name="senha"
               type="password"
               autoComplete="new-password"
-              minLength={8}
+              minLength={12}
               required
             />
           </label>
@@ -216,7 +203,7 @@ export function ChangePassword({ onDone }) {
               name="confirmar"
               type="password"
               autoComplete="new-password"
-              minLength={8}
+              minLength={12}
               required
             />
           </label>

@@ -4,26 +4,23 @@ import { createHandler } from '../supabase/functions/convidar/handler.js'
 
 const origin = 'https://painel.example.test'
 
-function setup(profile = {}, active = true, visible = true) {
+function setup(profile = {}, visible = true, profileError = null) {
   const created = []
-  const loggedIn = []
+  const deleted = []
   const users = []
   const server = {
     from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({
-            data: { email: 'equipe@example.test', ativo: active },
-          }),
-        }),
-      }),
       upsert: async (data) => {
         users.push(data)
-        return {}
+        return { error: profileError }
       },
     }),
     auth: {
       admin: {
+        deleteUser: async (id) => {
+          deleted.push(id)
+          return {}
+        },
         createUser: async (data) => {
           created.push(data)
           return { data: { user: { id: 'novo' } } }
@@ -45,17 +42,6 @@ function setup(profile = {}, active = true, visible = true) {
       getUser: async (token) => ({
         data: { user: token === 'test-session' ? { id: 'solicitante' } : null },
       }),
-      signInWithPassword: async (data) => {
-        loggedIn.push(data)
-        return {
-          data: {
-            session: {
-              access_token: 'fake-access',
-              refresh_token: 'fake-refresh',
-            },
-          },
-        }
-      },
     },
   })
   const handle = createHandler({ server, createAuth, origins: [origin] })
@@ -71,7 +57,7 @@ function setup(profile = {}, active = true, visible = true) {
         body: JSON.stringify(data),
       }),
     )
-  return { handle, post, created, loggedIn, users }
+  return { handle, post, created, deleted, users }
 }
 
 const cadastro = {
@@ -121,29 +107,58 @@ test('admin cadastra somente visualizador com troca de senha obrigatória', asyn
   assert.equal(users[0].trocar_senha, true)
 })
 
-test('login por usuário exige perfil ativo e não armazena a resposta em cache', async () => {
-  const request = { ...cadastro, acao: 'entrar' }
-  const disabled = setup({}, false)
-  assert.equal((await disabled.post(request)).status, 400)
-  assert.equal(disabled.loggedIn.length, 0)
-  const enabled = setup()
-  const result = await enabled.post(request)
-  assert.equal(result.status, 200)
-  assert.equal(result.headers.get('Access-Control-Allow-Origin'), origin)
-  assert.equal(result.headers.get('Cache-Control'), 'no-store')
-  assert.equal(enabled.loggedIn[0].email, 'equipe@example.test')
-  assert.deepEqual(await result.json(), {
-    access_token: 'fake-access',
-    refresh_token: 'fake-refresh',
-  })
+test('função de convite não aceita login nem retorna tokens', async () => {
+  const { post, created } = setup()
+  const response = await post({ ...cadastro, acao: 'entrar' })
+  assert.equal(response.status, 400)
+  assert.equal(created.length, 0)
+  assert.deepEqual(await response.json(), { message: 'Ação inválida.' })
+})
+
+test('localhost precisa ser autorizado explicitamente', async () => {
+  const { handle } = setup()
+  const response = await handle(
+    new Request(origin, {
+      method: 'OPTIONS',
+      headers: { origin: 'http://localhost:5173' },
+    }),
+  )
+  assert.equal(response.status, 403)
 })
 
 test('cadastro requer acesso ao perfil pela sessão do solicitante', async () => {
   const { post, created } = setup(
     { ativo: true, papel: 'administrador' },
-    true,
     false,
   )
   assert.equal((await post(cadastro, 'test-session')).status, 403)
   assert.equal(created.length, 0)
+})
+
+test('senha curta não cria conta e espaços da senha são preservados', async () => {
+  const { post, created } = setup({ ativo: true, papel: 'administrador' })
+  assert.equal(
+    (await post({ ...cadastro, senha: 'curta' }, 'test-session')).status,
+    400,
+  )
+  assert.equal(created.length, 0)
+  const senha = '  senha longa de teste  '
+  assert.equal((await post({ ...cadastro, senha }, 'test-session')).status, 200)
+  assert.equal(created[0].password, senha)
+})
+
+test('falha ao configurar perfil desfaz a conta criada no Auth', async () => {
+  const { post, created, deleted } = setup(
+    { ativo: true, papel: 'administrador' },
+    true,
+    { message: 'Falha de teste' },
+  )
+  const response = await post(cadastro, 'test-session')
+  assert.equal(response.status, 500)
+  assert.equal(created.length, 1)
+  assert.deepEqual(deleted, ['novo'])
+  assert.equal(
+    (await response.json()).message,
+    'A conta não pôde ser configurada. Tente novamente.',
+  )
 })

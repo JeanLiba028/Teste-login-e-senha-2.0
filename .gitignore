@@ -14,3 +14,14 @@ supabase/.temp/
 supabase/.branches/
 /importacao/*
 !/importacao/exemplo.json
+
+# Arquivos locais e relatórios gerados
+*.log
+coverage/
+.DS_Store
+Thumbs.db
+*.sqlite
+*.sqlite3
+*.dump
+.npmrc
+.yarnrc.yml

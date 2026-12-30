@@ -137,7 +137,8 @@ export function Form({ table, row = {}, db, admin, close, done }) {
       if (!remove) {
         const data = new FormData(e.currentTarget)
         for (const [k, label, kind, optional] of visible) {
-          const value = data.get(k)?.trim()
+          const raw = data.get(k)
+          const value = k === 'senha' ? raw : raw?.trim()
           if (!optional && kind !== 'checkbox' && !value)
             throw Error('Preencha ' + label + '.')
           values[k] = kind === 'checkbox' ? data.has(k) : value || null
@@ -233,7 +234,7 @@ export function Form({ table, row = {}, db, admin, close, done }) {
                   {...props}
                   type={key === 'senha' && showPassword ? 'text' : kind}
                   autoComplete={key === 'senha' ? 'new-password' : undefined}
-                  minLength={key === 'senha' ? 8 : undefined}
+                  minLength={key === 'senha' ? 12 : undefined}
                 />
               )}
             </label>
@@ -292,6 +293,8 @@ export function Import({ done, close }) {
     const file = e.target.files[0]
     if (!file) return
     try {
+      if (file.size > 5 * 1024 * 1024)
+        throw Error('Escolha um arquivo de até 5 MB.')
       setRows(parseImport(await file.text()))
     } catch (err) {
       setError(message(err))

@@ -22,7 +22,6 @@ const createAuth = (token?: string) =>
       : undefined,
   })
 const origins = [
-  'https://jeanliba028.github.io',
   ...(Deno.env.get('N2_ALLOWED_ORIGINS') ?? '')
     .split(',')
     .map((value) => value.trim())

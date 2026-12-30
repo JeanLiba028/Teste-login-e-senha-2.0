@@ -16,6 +16,8 @@ export function check(result) {
   return result.data
 }
 export function message(error) {
+  if (error?.status === 429)
+    return 'Muitas tentativas. Aguarde e tente novamente.'
   const reasons = {
     'New password should be different from the old password.':
       'Escolha uma senha diferente da inicial.',
@@ -41,16 +43,15 @@ export function message(error) {
 }
 async function readTable(table) {
   const rows = []
-  for (let start = 0; ; start += 500) {
+  const pageSize = table === 'auditoria' ? 100 : 500
+  for (let start = 0; ; start += pageSize) {
     let query = client
       .from(table)
       .select('*')
       .order('id', { ascending: !['auditoria', 'avisos'].includes(table) })
-    const page = check(
-      await query.range(start, start + (table === 'auditoria' ? 99 : 499)),
-    )
+    const page = check(await query.range(start, start + pageSize - 1))
     rows.push(...page)
-    if (page.length < 500) return rows
+    if (table === 'auditoria' || page.length < pageSize) return rows
   }
 }
 function withIds(seed) {
@@ -64,7 +65,10 @@ export async function load(userId) {
     const { default: seed } = await import('../importacao/exemplo.json')
     const data =
       JSON.parse(localStorage.getItem('n2-preview') || 'null') || withIds(seed)
-    return { profile: { ...demoUser, envia_avisos: true }, data: { ...data, solicitacoes_folga: data.solicitacoes_folga || [] } }
+    return {
+      profile: { ...demoUser, envia_avisos: true },
+      data: { ...data, solicitacoes_folga: data.solicitacoes_folga || [] },
+    }
   }
   const profile = check(
     await client.from('perfis').select('*').eq('id', userId).single(),
@@ -75,7 +79,9 @@ export async function load(userId) {
       ? [...tables, 'perfis', 'auditoria']
       : tables
   const data = Object.fromEntries(
-    await Promise.all([...names, 'avisos'].map(async (t) => [t, await readTable(t)])),
+    await Promise.all(
+      [...names, 'avisos'].map(async (t) => [t, await readTable(t)]),
+    ),
   )
   try {
     data.solicitacoes_folga = await readTable('solicitacoes_folga')

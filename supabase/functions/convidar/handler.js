@@ -1,19 +1,7 @@
 const MAX_BODY_BYTES = 8192
 const LOGIN = /^[a-z0-9._-]{3,30}$/
-const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
-
 function permitsOrigin(origin, allowedOrigins) {
-  if (!origin || allowedOrigins.has(origin)) return true
-  try {
-    const url = new URL(origin)
-    return (
-      url.protocol === 'http:' &&
-      LOOPBACK.has(url.hostname) &&
-      url.origin === origin
-    )
-  } catch {
-    return false
-  }
+  return !origin || allowedOrigins.has(origin)
 }
 
 async function readBody(request) {
@@ -81,8 +69,7 @@ export function createHandler({ server, createAuth, origins }) {
     const body = await readBody(request)
     if (!body.data) return reply(body.status, body.message)
     const { acao = 'criar' } = body.data
-    if (acao !== 'criar' && acao !== 'entrar')
-      return reply(400, 'Ação inválida.')
+    if (acao !== 'criar') return reply(400, 'Ação inválida.')
 
     const usuario =
       typeof body.data.usuario === 'string'
@@ -93,32 +80,6 @@ export function createHandler({ server, createAuth, origins }) {
       return reply(400, 'Confira o usuário e a senha.')
 
     try {
-      if (acao === 'entrar') {
-        const auth = createAuth()
-        const { data: account, error: lookupError } = await server
-          .from('perfis')
-          .select('email,ativo')
-          .eq('usuario', usuario)
-          .maybeSingle()
-        if (lookupError)
-          return reply(
-            503,
-            'Login temporariamente indisponível. Tente novamente.',
-          )
-        if (!account?.ativo) return reply(400, 'Usuário ou senha incorretos.')
-
-        const { data, error } = await auth.auth.signInWithPassword({
-          email: account.email,
-          password: senha,
-        })
-        if (error?.status === 429)
-          return reply(429, 'Muitas tentativas. Aguarde e tente novamente.')
-        if (error || !data.session)
-          return reply(400, 'Usuário ou senha incorretos.')
-        const { access_token, refresh_token } = data.session
-        return Response.json({ access_token, refresh_token }, { headers })
-      }
-
       const authorization = request.headers.get('Authorization') || ''
       const token = /^Bearer\s+(\S+)$/i.exec(authorization)?.[1]
       if (!token) return reply(401, 'Entre novamente.')
@@ -143,10 +104,10 @@ export function createHandler({ server, createAuth, origins }) {
       }
       const nome =
         typeof body.data.nome === 'string' ? body.data.nome.trim() : ''
-      if (!nome || nome.length > 120 || senha.length < 8) {
+      if (!nome || nome.length > 120 || senha.length < 12) {
         return reply(
           400,
-          'Informe um nome válido e uma senha com pelo menos 8 caracteres.',
+          'Informe um nome válido e uma senha com pelo menos 12 caracteres.',
         )
       }
       const email = usuario + '@login.gestaon2.invalid'

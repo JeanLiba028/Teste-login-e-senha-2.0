@@ -1,6 +1,10 @@
 project_id = "gestao-n2"
 
+[auth]
+enable_signup = false
+minimum_password_length = 12
+
 [functions.convidar]
-# O login por usuário ocorre antes de existir sessão.
-# A ação de cadastro valida a sessão no Auth e confere o perfil no servidor.
+# A função valida o token no Auth e a sessão ativa via RLS, inclusive para
+# chaves publishable sem a verificação JWT legada do gateway.
 verify_jwt = false

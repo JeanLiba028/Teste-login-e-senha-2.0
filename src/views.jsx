@@ -22,7 +22,16 @@ import {
   ClipboardList,
   AlertTriangle,
 } from 'lucide-react'
-import { add, day, schedule, dateBR, scores, events, types, matchesScaleFilter } from './domain'
+import {
+  add,
+  day,
+  schedule,
+  dateBR,
+  scores,
+  events,
+  types,
+  matchesScaleFilter,
+} from './domain'
 
 export const pages = [
   ['Escala', CalendarCheck],
@@ -170,16 +179,26 @@ function Dashboard({ db, edit, now, period, assignee, shiftStatus }) {
   const board = scores(db)
   const max = Math.max(1, ...board.map((x) => x.total))
   const table = tab === 2 ? 'csc' : 'plantoes'
-  const rows = tab === 2 ? [...db.csc].sort(byDate) : shifts.filter(x => x.saturday === !!tab)
+  const rows =
+    tab === 2
+      ? [...db.csc].sort(byDate)
+      : shifts.filter((x) => x.saturday === !!tab)
   const filters = { period, assignee, shiftStatus }
   const category = tab === 2 ? 'csc' : tab === 1 ? 'saturday' : 'sunday'
-  const visible = rows.filter(x => matchesScaleFilter(x, category, filters, db.ferias) && matches(x, query))
-  const visibleHolidays = holidays.filter(x => matchesScaleFilter(x, 'holiday', filters, db.ferias))
+  const visible = rows.filter(
+    (x) =>
+      matchesScaleFilter(x, category, filters, db.ferias) && matches(x, query),
+  )
+  const visibleHolidays = holidays.filter((x) =>
+    matchesScaleFilter(x, 'holiday', filters, db.ferias),
+  )
   const missing = holidays.filter((x) => !x.pessoa).length
   const percent = holidays.length
     ? Math.round((100 * missing) / holidays.length)
     : 0
-  const conflict = visible.some(x => matchesScaleFilter(x, category, {shiftStatus: 'conflict'}, db.ferias))
+  const conflict = visible.some((x) =>
+    matchesScaleFilter(x, category, { shiftStatus: 'conflict' }, db.ferias),
+  )
   const person = (name) => <Person name={name} compact />
   return (
     <>
@@ -235,7 +254,10 @@ function Dashboard({ db, edit, now, period, assignee, shiftStatus }) {
               </button>
             ))}
           </div>
-          <p className="scale-result" role="status">{visible.length} registro{visible.length !== 1 ? 's' : ''} na escala selecionada</p>
+          <p className="scale-result" role="status">
+            {visible.length} registro{visible.length !== 1 ? 's' : ''} na escala
+            selecionada
+          </p>
           {conflict && (
             <p role="alert">⚠ Conflito com férias nas linhas marcadas</p>
           )}
@@ -272,7 +294,18 @@ function Dashboard({ db, edit, now, period, assignee, shiftStatus }) {
                 </>
               )
               return tab === 2
-                ? [dateBR(x.data), <>{matchesScaleFilter(x, 'csc', {shiftStatus:'conflict'}, db.ferias) && <AlertTriangle size={14} color="#ff9783"/>}{person(x.nome)}</>]
+                ? [
+                    dateBR(x.data),
+                    <>
+                      {matchesScaleFilter(
+                        x,
+                        'csc',
+                        { shiftStatus: 'conflict' },
+                        db.ferias,
+                      ) && <AlertTriangle size={14} color="#ff9783" />}
+                      {person(x.nome)}
+                    </>,
+                  ]
                 : tab
                   ? [dateBR(x.data), mark, assignment(x.p2)]
                   : [
@@ -331,7 +364,15 @@ function Dashboard({ db, edit, now, period, assignee, shiftStatus }) {
                   Atribuir
                 </button>
               ) : (
-                <>{matchesScaleFilter(x, 'holiday', {shiftStatus:'conflict'}, db.ferias) && <AlertTriangle size={14} color="#ff9783"/>}{person(x.pessoa)}</>
+                <>
+                  {matchesScaleFilter(
+                    x,
+                    'holiday',
+                    { shiftStatus: 'conflict' },
+                    db.ferias,
+                  ) && <AlertTriangle size={14} color="#ff9783" />}
+                  {person(x.pessoa)}
+                </>
               ),
               x.nome,
             ]}
@@ -463,7 +504,16 @@ function Calendar({ db, now }) {
     </Panel>
   )
 }
-export function View({ page, db, now, edit, profile, period, assignee, shiftStatus }) {
+export function View({
+  page,
+  db,
+  now,
+  edit,
+  profile,
+  period,
+  assignee,
+  shiftStatus,
+}) {
   function list(table, title, icon, columns, keys, styleName = '') {
     const rows = [...db[table]]
     if (['ferias', 'folgas'].includes(table))

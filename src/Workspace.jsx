@@ -190,9 +190,22 @@ export function Workspace({ user, onPasswordChanged }) {
               >
                 <Icon size={17} />
                 {name}
-                {i === 4 && profile.envia_avisos && (db.solicitacoes_folga || []).some(r => r.status === 'pendente') && (
-                  <span className="leave-count" aria-label="Solicitações pendentes">{db.solicitacoes_folga.filter(r => r.status === 'pendente').length}</span>
-                )}
+                {i === 4 &&
+                  profile.envia_avisos &&
+                  (db.solicitacoes_folga || []).some(
+                    (r) => r.status === 'pendente',
+                  ) && (
+                    <span
+                      className="leave-count"
+                      aria-label="Solicitações pendentes"
+                    >
+                      {
+                        db.solicitacoes_folga.filter(
+                          (r) => r.status === 'pendente',
+                        ).length
+                      }
+                    </span>
+                  )}
               </button>
             ))}
           </nav>
@@ -274,7 +287,10 @@ export function Workspace({ user, onPasswordChanged }) {
                 title="Filtros"
                 aria-expanded={filters}
                 className={
-                  'outline ' + (period || assignee || shiftStatus || filters ? 'selected' : '')
+                  'outline ' +
+                  (period || assignee || shiftStatus || filters
+                    ? 'selected'
+                    : '')
                 }
                 onClick={() => setFilters(!filters)}
               >
@@ -298,51 +314,86 @@ export function Workspace({ user, onPasswordChanged }) {
             </>
           )}
         </div>
-        {current === 0 && (filters || period || assignee || shiftStatus || reference) && (
-          <div className="filters scale-filters">
-            {filters ? (
-              <>
-                <label>Mês
-                  <input type="month" aria-label="Mês da escala" value={period}
-                    onChange={(e) => setPeriod(e.target.value)} />
-                </label>
-                <label>Plantonista
-                  <select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-                    <option value="">Todos os plantonistas</option>
-                    {db.colaboradores.map(x => <option key={x.id} value={x.nome}>{x.nome}</option>)}
-                  </select>
-                </label>
-                <label>Situação
-                  <select value={shiftStatus} onChange={(e) => setShiftStatus(e.target.value)}>
-                    <option value="">Todas as situações</option>
-                    <option value="pending">Vagas a definir</option>
-                    <option value="assigned">Plantões definidos</option>
-                    <option value="conflict">Conflitos com férias</option>
-                  </select>
-                </label>
-              </>
-            ) : (
-              <span>{[period.split('-').reverse().join('/'), assignee,
-                ({pending:'Vagas a definir', assigned:'Plantões definidos', conflict:'Conflitos com férias'})[shiftStatus],
-                reference && 'Data personalizada'].filter(Boolean).join(' · ')}</span>
-            )}
-            <button onClick={() => {
-              setPeriod('')
-              setAssignee('')
-              setShiftStatus('')
-              setReference('')
-              setQuery('')
-              setFilters(true)
-            }}>Limpar filtros</button>
-          </div>
-        )}
+        {current === 0 &&
+          (filters || period || assignee || shiftStatus || reference) && (
+            <div className="filters scale-filters">
+              {filters ? (
+                <>
+                  <label>
+                    Mês
+                    <input
+                      type="month"
+                      aria-label="Mês da escala"
+                      value={period}
+                      onChange={(e) => setPeriod(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Plantonista
+                    <select
+                      value={assignee}
+                      onChange={(e) => setAssignee(e.target.value)}
+                    >
+                      <option value="">Todos os plantonistas</option>
+                      {db.colaboradores.map((x) => (
+                        <option key={x.id} value={x.nome}>
+                          {x.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Situação
+                    <select
+                      value={shiftStatus}
+                      onChange={(e) => setShiftStatus(e.target.value)}
+                    >
+                      <option value="">Todas as situações</option>
+                      <option value="pending">Vagas a definir</option>
+                      <option value="assigned">Plantões definidos</option>
+                      <option value="conflict">Conflitos com férias</option>
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <span>
+                  {[
+                    period.split('-').reverse().join('/'),
+                    assignee,
+                    {
+                      pending: 'Vagas a definir',
+                      assigned: 'Plantões definidos',
+                      conflict: 'Conflitos com férias',
+                    }[shiftStatus],
+                    reference && 'Data personalizada',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              )}
+              <button
+                onClick={() => {
+                  setPeriod('')
+                  setAssignee('')
+                  setShiftStatus('')
+                  setReference('')
+                  setQuery('')
+                  setFilters(true)
+                }}
+              >
+                Limpar filtros
+              </button>
+            </div>
+          )}
         {error && (
           <p role="alert">
             {error} <button onClick={refresh}>Tentar novamente</button>
           </p>
         )}
 
-        {current === 4 && <LeaveRequests {...{ db, profile, refresh }} notify={setToast}/>}
+        {current === 4 && (
+          <LeaveRequests {...{ db, profile, refresh }} notify={setToast} />
+        )}
         <SearchContext.Provider value={query}>
           <View
             {...{ db, edit, profile, period, assignee, shiftStatus }}

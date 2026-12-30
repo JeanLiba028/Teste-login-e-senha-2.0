@@ -1,5 +1,5 @@
 import { defineConfig, loadEnv } from 'vite'
-import publicConfig from './supabase.public.json'
+import publicConfig from './supabase.public.json' with { type: 'json' }
 
 function isPublicKey(key) {
   if (/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key)) return true
@@ -13,7 +13,7 @@ function isPublicKey(key) {
   }
 }
 
-function supabaseEndpoint(value, mode) {
+function supabaseEndpoint(value, command) {
   let url
   try {
     url = new URL(value)
@@ -23,8 +23,15 @@ function supabaseEndpoint(value, mode) {
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   const allowed =
     url.protocol === 'https:' ||
-    (url.protocol === 'http:' && loopback && mode !== 'pages')
-  if (!allowed || url.username || url.password || url.search || url.hash) {
+    (url.protocol === 'http:' && loopback && command === 'serve')
+  if (
+    !allowed ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    url.pathname !== '/'
+  ) {
     throw Error('Use a URL HTTPS do Supabase sem credenciais ou parâmetros.')
   }
   return url
@@ -75,7 +82,7 @@ export default defineConfig(({ command, mode }) => {
   if (key && !isPublicKey(key)) {
     throw Error('Use somente uma chave pública publishable ou anon.')
   }
-  const endpoint = url ? supabaseEndpoint(url, mode) : null
+  const endpoint = url ? supabaseEndpoint(url, command) : null
   return {
     envPrefix: [],
     define: {
@@ -86,11 +93,14 @@ export default defineConfig(({ command, mode }) => {
     },
     plugins: endpoint ? [contentSecurityPolicy(endpoint)] : [],
     server: {
+      host: '127.0.0.1',
       fs: {
         deny: [
           '.env',
           '.env.*',
-          '*.{crt,pem,key,p12,pfx,sql}',
+          '*.{crt,pem,key,p12,pfx,cer,der,sql}',
+          '**/.npmrc',
+          '**/.yarnrc.yml',
           '**/.git/**',
           '**/supabase/**',
           '**/importacao/!(exemplo.json)',
@@ -98,6 +108,7 @@ export default defineConfig(({ command, mode }) => {
         ],
       },
     },
+    preview: { host: '127.0.0.1' },
     base: mode === 'pages' ? '/Teste-login-e-senha-2.0/' : '/',
     build: {
       rollupOptions: {

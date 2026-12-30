@@ -1,31 +1,31 @@
 {
   "colaboradores": [
     {
-      "nome": "Jean",
+      "nome": "Pessoa D",
       "jornada": "08:00 as 12:00 - 13:30 as 17:54",
       "fim_semana": "x",
       "regra": "sem plantão"
     },
     {
-      "nome": "Hugo",
+      "nome": "Pessoa C",
       "jornada": "08:30 as 12:00 - 13:30 as 18:24",
       "fim_semana": "x",
       "regra": "sexta"
     },
     {
-      "nome": "Leonardo",
+      "nome": "Pessoa E",
       "jornada": "09:00 as 13:30 - 15:00 as 18:54",
       "fim_semana": "x",
       "regra": "sexta"
     },
     {
-      "nome": "Ana",
+      "nome": "Pessoa A",
       "jornada": "08:30 as 13:30 - 15:30 as 18:24",
       "fim_semana": "08:00 as 12:30 - 14:00 as 17:54",
       "regra": "terça"
     },
     {
-      "nome": "Felipe",
+      "nome": "Pessoa B",
       "jornada": "09:00 as 13:30 - 15:00 as 18:54",
       "fim_semana": "08:00 as 11:30 - 13:00 as 17:54",
       "regra": "sexta"
@@ -34,77 +34,77 @@
   "plantoes": [
     {
       "data": "2026-12-20",
-      "p1": "Hugo",
+      "p1": "Pessoa C",
       "p2": null
     },
     {
       "data": "2026-12-27",
-      "p1": "Leonardo",
+      "p1": "Pessoa E",
       "p2": null
     },
     {
       "data": "2027-01-03",
-      "p1": "Ana",
+      "p1": "Pessoa A",
       "p2": null
     },
     {
       "data": "2027-01-10",
-      "p1": "Hugo",
+      "p1": "Pessoa C",
       "p2": null
     },
     {
       "data": "2027-01-17",
-      "p1": "Leonardo",
+      "p1": "Pessoa E",
       "p2": null
     },
     {
       "data": "2027-01-24",
-      "p1": "Felipe",
+      "p1": "Pessoa B",
       "p2": null
     },
     {
       "data": "2027-01-31",
-      "p1": "Ana",
+      "p1": "Pessoa A",
       "p2": null
     },
     {
       "data": "2027-02-07",
-      "p1": "Hugo",
+      "p1": "Pessoa C",
       "p2": null
     },
     {
       "data": "2027-02-14",
-      "p1": "Leonardo",
+      "p1": "Pessoa E",
       "p2": null
     },
     {
       "data": "2027-02-21",
-      "p1": "Felipe",
+      "p1": "Pessoa B",
       "p2": null
     },
     {
       "data": "2027-02-28",
-      "p1": "Ana",
+      "p1": "Pessoa A",
       "p2": null
     },
     {
       "data": "2027-03-07",
-      "p1": "Hugo",
+      "p1": "Pessoa C",
       "p2": null
     },
     {
       "data": "2027-03-14",
-      "p1": "Leonardo",
+      "p1": "Pessoa E",
       "p2": null
     },
     {
       "data": "2027-03-21",
-      "p1": "Felipe",
+      "p1": "Pessoa B",
       "p2": null
     },
     {
       "data": "2027-03-28",
-      "p1": "Ana",
+      "p1": "Pessoa A",
       "p2": null
     },
     {
@@ -306,7 +306,7 @@
   "feriados": [
     {
       "data": "2027-01-01",
-      "pessoa": "Ana",
+      "pessoa": "Pessoa A",
       "nome": "Ano novo"
     },
     {
@@ -356,7 +356,7 @@
     },
     {
       "data": "2026-12-25",
-      "pessoa": "Hugo",
+      "pessoa": "Pessoa C",
       "nome": "Natal"
     }
   ],
@@ -417,31 +417,31 @@
   "rodizios": [
     {
       "semana": "14/12 A 18/12",
-      "telegram1": "Leonardo",
-      "portabilidade": "Hugo",
-      "telegram2": "Felipe",
-      "redmine": "Ana"
+      "telegram1": "Pessoa E",
+      "portabilidade": "Pessoa C",
+      "telegram2": "Pessoa B",
+      "redmine": "Pessoa A"
     },
     {
       "semana": "21/12 A 25/12",
-      "telegram1": "Hugo",
-      "portabilidade": "Leonardo",
-      "telegram2": "Ana",
-      "redmine": "Felipe"
+      "telegram1": "Pessoa C",
+      "portabilidade": "Pessoa E",
+      "telegram2": "Pessoa A",
+      "redmine": "Pessoa B"
     },
     {
       "semana": "28/12 A 01/01",
-      "telegram1": "Felipe",
-      "portabilidade": "Ana",
-      "telegram2": "Leonardo",
-      "redmine": "Hugo"
+      "telegram1": "Pessoa B",
+      "portabilidade": "Pessoa A",
+      "telegram2": "Pessoa E",
+      "redmine": "Pessoa C"
     },
     {
       "semana": "04/01 A 08/01",
-      "telegram1": "Ana",
-      "portabilidade": "Felipe",
-      "telegram2": "Hugo",
-      "redmine": "Leonardo"
+      "telegram1": "Pessoa A",
+      "portabilidade": "Pessoa B",
+      "telegram2": "Pessoa C",
+      "redmine": "Pessoa E"
     }
   ],
   "funcoes": [
@@ -458,7 +458,7 @@
       "descricao": "Responsável por solicitar, acompanhar, atualizar e monitorar processos de portabilidade (entrantes e saintes)."
     },
     {
-      "nome": "Analise",
+      "nome": "Pessoa Dlise",
       "descricao": "Revisa atendimentos em análise e em resolução (mantém pendente se precisar de contato, acompanha SLA e libera as atividades resolvidas), faz a revisão da TAB-16.01."
     },
     {

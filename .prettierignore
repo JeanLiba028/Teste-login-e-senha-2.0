@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+importacao/
+supabase/.temp/
+supabase/.branches/
+.env*

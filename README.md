@@ -1,4 +1,3 @@
 # Gestão N2
 
-Sistema em português para a escala de suporte N2. O painel mantém o azul da planilha, as cores individuais, as jornadas, a distribuição por plantonista e as abas operacionais. O calendário começa no domingo e exibe seis semanas. A demonstração local e a aplicação conectada usam os mesmos cálculos.
-
+Sistema web para organizar a equipe de suporte N2, com calendário de plantões, escalas, férias, folgas, solicitações e avisos. Oferece acesso por login e permissões para administradores e colaboradores.
